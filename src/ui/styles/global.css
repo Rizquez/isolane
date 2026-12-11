@@ -1,0 +1,33 @@
+:root {
+  --font-family-base: system-ui, sans-serif;
+  --color-background: #101820;
+  --color-grid-line: #34434e;
+  --color-element-fill: #3aafa5;
+  --color-element-border: #96eee0;
+  --color-cell-highlight: #f7c873;
+  --color-element-label: #082c2a;
+
+  font-family: var(--font-family-base);
+  color-scheme: dark;
+  background: var(--color-background);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+}
+
+#root {
+  display: flex;
+}
