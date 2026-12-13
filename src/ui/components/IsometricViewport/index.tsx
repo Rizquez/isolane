@@ -1,9 +1,27 @@
 import { useId } from "react";
 import { TILE_HEIGHT, TILE_WIDTH } from "@/core/geometry/constants.ts";
-import { TEST_CELL } from "./constants.ts";
+import {
+  getProjectedCellCorners,
+  getProjectedRectangleCorners,
+  logicalToProjected,
+} from "@/core/geometry/domain.ts";
+import { TEST_CELLS, TEST_ELEMENT_INSET, TEST_SURFACE } from "./constants.ts";
 import { useIsometricViewport } from "./hooks/useIsometricViewport";
 import { serializeCameraTransform, serializeSvgPoints } from "./utils.ts";
 import "./styles.css";
+
+const testSurfacePoints = serializeSvgPoints(
+  getProjectedRectangleCorners(TEST_SURFACE),
+);
+const testElements = TEST_CELLS.map((cell) => ({
+  points: serializeSvgPoints(getProjectedCellCorners(cell, TEST_ELEMENT_INSET)),
+  labelPosition: logicalToProjected({
+    space: "logical",
+    x: cell.x + 0.5,
+    y: cell.y + 0.5,
+  }),
+  label: `(${cell.x},${cell.y})`,
+}));
 
 export function IsometricViewport() {
   const patternId = useId();
@@ -13,8 +31,6 @@ export function IsometricViewport() {
     size,
     isPanning,
     cameraTransform,
-    testElementCorners,
-    testLabelPosition,
     highlightCorners,
     onPointerDown,
     onPointerMove,
@@ -69,8 +85,8 @@ export function IsometricViewport() {
           />
           <g transform={cameraTransformSerialized} pointerEvents="none">
             <polygon
-              className="viewport-test-element"
-              points={serializeSvgPoints(testElementCorners)}
+              className="viewport-test-surface"
+              points={testSurfacePoints}
               vectorEffect="non-scaling-stroke"
             />
             {highlightCorners && (
@@ -80,13 +96,24 @@ export function IsometricViewport() {
                 vectorEffect="non-scaling-stroke"
               />
             )}
-            <text
-              className="viewport-test-label"
-              x={testLabelPosition.x}
-              y={testLabelPosition.y}
-            >
-              {`(${TEST_CELL.x},${TEST_CELL.y})`}
-            </text>
+            {testElements.map((element) => (
+              <polygon
+                key={element.label}
+                className="viewport-test-element"
+                points={element.points}
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
+            {testElements.map((element) => (
+              <text
+                key={element.label}
+                className="viewport-test-label"
+                x={element.labelPosition.x}
+                y={element.labelPosition.y}
+              >
+                {element.label}
+              </text>
+            ))}
           </g>
         </svg>
       )}

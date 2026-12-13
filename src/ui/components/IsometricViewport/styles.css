@@ -25,6 +25,14 @@
   stroke: var(--color-grid-line);
 }
 
+.viewport-test-surface {
+  fill: var(--color-surface-fill);
+  fill-opacity: 0.22;
+  stroke: var(--color-surface-border);
+  stroke-opacity: 0.65;
+  stroke-width: 1;
+}
+
 .viewport-test-element {
   fill: var(--color-element-fill);
   stroke: var(--color-element-border);

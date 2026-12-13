@@ -8,25 +8,11 @@ import {
   zoomAtPoint,
 } from "@/core/camera/domain.ts";
 import type { Camera, ViewportSize } from "@/core/camera/types.ts";
-import {
-  getProjectedCellCorners,
-  logicalToProjected,
-} from "@/core/geometry/domain.ts";
+import { getProjectedCellCorners } from "@/core/geometry/domain.ts";
 import type { ScreenPoint } from "@/core/geometry/types.ts";
-import {
-  TEST_CELL,
-  TEST_ELEMENT_INSET,
-  TEST_LABEL_POSITION,
-  ZOOM_SENSITIVITY,
-} from "../constants.ts";
+import { ZOOM_SENSITIVITY } from "../constants.ts";
 import type { ClientPosition, PanGesture } from "../types.ts";
 import { clientToScreen, normalizeWheelDelta } from "../utils.ts";
-
-const testElementCorners = getProjectedCellCorners(
-  TEST_CELL,
-  TEST_ELEMENT_INSET,
-);
-const testLabelPosition = logicalToProjected(TEST_LABEL_POSITION);
 
 export function useIsometricViewport() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -195,8 +181,6 @@ export function useIsometricViewport() {
     size,
     isPanning,
     cameraTransform,
-    testElementCorners,
-    testLabelPosition,
     highlightCorners,
     onPointerDown,
     onPointerMove,

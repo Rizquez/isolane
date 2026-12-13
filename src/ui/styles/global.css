@@ -2,6 +2,8 @@
   --font-family-base: system-ui, sans-serif;
   --color-background: #101820;
   --color-grid-line: #34434e;
+  --color-surface-fill: #8b5cf6;
+  --color-surface-border: #a78bfa;
   --color-element-fill: #3aafa5;
   --color-element-border: #96eee0;
   --color-cell-highlight: #f7c873;
