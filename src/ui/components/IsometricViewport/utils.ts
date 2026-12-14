@@ -1,10 +1,34 @@
 import type { CameraTransform } from "@/core/camera/types.ts";
+import { logicalToProjected } from "@/core/geometry/domain.ts";
 import type { ProjectedPoint, ScreenPoint } from "@/core/geometry/types.ts";
 import {
+  TEST_RESOURCE_BASE_WIDTH,
   WHEEL_DELTA_LINE,
   WHEEL_DELTA_PAGE,
   WHEEL_LINE_STEP,
 } from "./constants.ts";
+import type { TestIsometricResource } from "./types.ts";
+
+export function getTestResourceLayout(resource: TestIsometricResource) {
+  const labelPosition = logicalToProjected({
+    space: "logical",
+    x: resource.cell.x + 0.5,
+    y: resource.cell.y + 0.5,
+  });
+  const scale = TEST_RESOURCE_BASE_WIDTH / resource.approximateBaseWidth;
+
+  return {
+    name: resource.name,
+    href: resource.href,
+    scale,
+    x: labelPosition.x - resource.approximateAnchor.x * scale,
+    y: labelPosition.y - resource.approximateAnchor.y * scale,
+    width: resource.originalWidth * scale,
+    height: resource.originalHeight * scale,
+    labelPosition,
+    label: `(${resource.cell.x},${resource.cell.y})`,
+  };
+}
 
 export function clientToScreen(
   clientX: number,

@@ -1,3 +1,15 @@
+import type { Cell } from "@/core/geometry/types.ts";
+
+export type TestIsometricResource = Readonly<{
+  name: string;
+  href: string;
+  cell: Cell;
+  originalWidth: number;
+  originalHeight: number;
+  approximateBaseWidth: number;
+  approximateAnchor: Readonly<{ x: number; y: number }>;
+}>;
+
 export type ClientPosition = Readonly<{
   clientX: number;
   clientY: number;
