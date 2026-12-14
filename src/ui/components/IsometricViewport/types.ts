@@ -1,4 +1,4 @@
-import type { Cell } from "@/core/geometry/types.ts";
+import type { Cell, ProjectedPoint } from "@/core/geometry/types.ts";
 
 export type TestIsometricResource = Readonly<{
   name: string;
@@ -9,6 +9,13 @@ export type TestIsometricResource = Readonly<{
   approximateBaseWidth: number;
   approximateAnchor: Readonly<{ x: number; y: number }>;
 }>;
+
+export type FixedSupportFaceCorners = readonly [
+  ProjectedPoint,
+  ProjectedPoint,
+  ProjectedPoint,
+  ProjectedPoint,
+];
 
 export type ClientPosition = Readonly<{
   clientX: number;

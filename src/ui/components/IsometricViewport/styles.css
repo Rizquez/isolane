@@ -47,3 +47,21 @@
   text-anchor: middle;
   dominant-baseline: central;
 }
+
+.viewport-support-face {
+  stroke: var(--color-support-border);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.viewport-support-top {
+  fill: var(--color-support-top);
+}
+
+.viewport-support-side-left {
+  fill: var(--color-support-side-left);
+}
+
+.viewport-support-side-right {
+  fill: var(--color-support-side-right);
+}

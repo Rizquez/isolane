@@ -1,5 +1,5 @@
-import { TILE_WIDTH } from "@/core/geometry/constants.ts";
-import type { LogicalRectangle } from "@/core/geometry/types.ts";
+import { TILE_WIDTH, UNIT_LENGTH } from "@/core/geometry/constants.ts";
+import type { Cell, LogicalRectangle } from "@/core/geometry/types.ts";
 import type { TestIsometricResource } from "./types.ts";
 
 export const TEST_SURFACE: LogicalRectangle = {
@@ -8,6 +8,12 @@ export const TEST_SURFACE: LogicalRectangle = {
   depth: 3,
 };
 export const TEST_RESOURCE_BASE_WIDTH = 0.7 * TILE_WIDTH;
+
+export const FIXED_SUPPORT_LOGICAL_SIZE = 0.7;
+export const FIXED_SUPPORT_PROJECTED_HEIGHT = 0.2 * UNIT_LENGTH;
+export const FIXED_SUPPORT_ICON_LOGICAL_MARGIN = 0.1;
+export const TEST_FIXED_SUPPORT_CELL: Cell = { x: 0, y: 1 };
+export const TEST_API_ICON_URL = `${import.meta.env.BASE_URL}resources/isolane/api.svg`;
 
 const isoflowResourceBaseUrl = `${import.meta.env.BASE_URL}resources/isoflow/`;
 

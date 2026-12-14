@@ -8,6 +8,10 @@
   --color-element-border: #96eee0;
   --color-cell-highlight: #f7c873;
   --color-element-label: #082c2a;
+  --color-support-top: #cdd9ee;
+  --color-support-side-left: #b5c5dc;
+  --color-support-side-right: #6885a9;
+  --color-support-border: #231f20;
 
   font-family: var(--font-family-base);
   color-scheme: dark;
