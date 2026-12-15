@@ -1,13 +1,31 @@
-import type { Cell, ProjectedPoint } from "@/core/geometry/types.ts";
+import type {
+  DiagramDocument,
+  DiagramIssue,
+  ElementPlacement,
+  ModelElement,
+  VisualSurface,
+} from "@/core/diagram/types";
+import type { ProjectedPoint } from "@/core/geometry/types.ts";
+import type {
+  FlatIconGraphic,
+  GraphicCatalog,
+  IsometricResourceGraphic,
+} from "@/ui/resources/types";
 
-export type TestIsometricResource = Readonly<{
-  name: string;
-  href: string;
-  cell: Cell;
-  originalWidth: number;
-  originalHeight: number;
-  approximateBaseWidth: number;
-  approximateAnchor: Readonly<{ x: number; y: number }>;
+export type IsometricViewportProps = Readonly<{
+  document: DiagramDocument;
+  activeViewId: string;
+  graphicCatalog: GraphicCatalog;
+}>;
+
+export type IsometricResourceLayout = Readonly<{
+  scale: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  labelPosition: ProjectedPoint;
+  label: string;
 }>;
 
 export type FixedSupportFaceCorners = readonly [
@@ -16,6 +34,69 @@ export type FixedSupportFaceCorners = readonly [
   ProjectedPoint,
   ProjectedPoint,
 ];
+
+export type FixedSupportLayout = Readonly<{
+  topFace: FixedSupportFaceCorners;
+  positiveYFace: FixedSupportFaceCorners;
+  positiveXFace: FixedSupportFaceCorners;
+  iconTransform: string;
+  labelPosition: ProjectedPoint;
+  label: string;
+}>;
+
+export type PreparedPlacement = Readonly<{
+  placement: ElementPlacement;
+  element: ModelElement;
+}> &
+  (
+    | Readonly<{
+        kind: "isometric";
+        graphic: IsometricResourceGraphic;
+        layout: IsometricResourceLayout;
+      }>
+    | Readonly<{
+        kind: "flat-icon";
+        graphic: FlatIconGraphic;
+        layout: FixedSupportLayout;
+      }>
+  );
+
+export type PreparedSurface = Readonly<{
+  surface: VisualSurface;
+  points: string;
+}>;
+
+export type ViewportGraphicIssue = Readonly<{
+  code: "MISSING_GRAPHIC" | "INVALID_GRAPHIC" | "NON_FINITE_LAYOUT";
+  path: string;
+  placementId: string;
+  resourceId: string;
+  message: string;
+}>;
+
+export type ViewportGeometryIssue = Readonly<{
+  code: "GEOMETRY_ERROR";
+  path: string;
+  targetId: string;
+  message: string;
+}>;
+
+export type ViewportPreparation =
+  | Readonly<{
+      status: "ready";
+      placements: readonly PreparedPlacement[];
+      surfaces: readonly PreparedSurface[];
+    }>
+  | Readonly<{ status: "invalid-document"; issues: readonly DiagramIssue[] }>
+  | Readonly<{ status: "missing-view"; viewId: string }>
+  | Readonly<{
+      status: "unavailable-graphics" | "invalid-graphics";
+      issues: readonly ViewportGraphicIssue[];
+    }>
+  | Readonly<{
+      status: "geometry-error";
+      issues: readonly ViewportGeometryIssue[];
+    }>;
 
 export type ClientPosition = Readonly<{
   clientX: number;

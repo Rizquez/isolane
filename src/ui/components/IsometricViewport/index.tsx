@@ -1,29 +1,24 @@
-import { Fragment, useId } from "react";
+import { useId, useMemo } from "react";
 import { TILE_HEIGHT, TILE_WIDTH } from "@/core/geometry/constants.ts";
-import { getProjectedRectangleCorners } from "@/core/geometry/domain.ts";
-import {
-  TEST_API_ICON_URL,
-  TEST_FIXED_SUPPORT_CELL,
-  TEST_ISOMETRIC_RESOURCES,
-  TEST_SURFACE,
-} from "./constants.ts";
 import { useIsometricViewport } from "./hooks/useIsometricViewport";
+import type { IsometricViewportProps } from "./types";
 import {
-  getFixedSupportLayout,
-  getTestResourceLayout,
+  prepareViewport,
   serializeCameraTransform,
   serializeSvgPoints,
 } from "./utils.ts";
 import "./styles.css";
 
-const testSurfacePoints = serializeSvgPoints(
-  getProjectedRectangleCorners(TEST_SURFACE),
-);
-const testResources = TEST_ISOMETRIC_RESOURCES.map(getTestResourceLayout);
-const fixedSupport = getFixedSupportLayout(TEST_FIXED_SUPPORT_CELL);
-
-export function IsometricViewport() {
+export function IsometricViewport({
+  document,
+  activeViewId,
+  graphicCatalog,
+}: IsometricViewportProps) {
   const patternId = useId();
+  const preparation = useMemo(
+    () => prepareViewport(document, activeViewId, graphicCatalog),
+    [document, activeViewId, graphicCatalog],
+  );
   const {
     containerRef,
     camera,
@@ -54,7 +49,38 @@ export function IsometricViewport() {
       onLostPointerCapture={onPointerCancel}
       onPointerLeave={onPointerLeave}
     >
-      {size.width > 0 && size.height > 0 && (
+      {preparation.status !== "ready" && (
+        <div className="viewport-diagnostics" role="alert">
+          <p>No se puede representar la vista.</p>
+          {preparation.status === "missing-view" ? (
+            <p>Vista inexistente: {preparation.viewId}</p>
+          ) : (
+            <ul>
+              {preparation.issues.map((issue) => (
+                <li
+                  key={JSON.stringify([
+                    issue.code,
+                    issue.path,
+                    "placementId" in issue ? issue.placementId : "",
+                  ])}
+                >
+                  <strong>{issue.code}</strong>: {issue.path}
+                  {"placementId" in issue && (
+                    <>
+                      {" "}
+                      — Colocación {issue.placementId}, recurso{" "}
+                      {issue.resourceId}.
+                    </>
+                  )}
+                  {"targetId" in issue && <> — {issue.targetId}.</>}
+                  {"message" in issue && <> {issue.message}</>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      {preparation.status === "ready" && size.width > 0 && size.height > 0 && (
         <svg
           viewBox={`0 0 ${size.width} ${size.height}`}
           preserveAspectRatio="none"
@@ -83,11 +109,14 @@ export function IsometricViewport() {
             fill={`url(#${patternId})`}
           />
           <g transform={cameraTransformSerialized} pointerEvents="none">
-            <polygon
-              className="viewport-test-surface"
-              points={testSurfacePoints}
-              vectorEffect="non-scaling-stroke"
-            />
+            {preparation.surfaces.map(({ surface, points }) => (
+              <polygon
+                key={surface.id}
+                className="viewport-surface"
+                points={points}
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
             {highlightCorners && (
               <polygon
                 className="viewport-cell-highlight"
@@ -95,72 +124,65 @@ export function IsometricViewport() {
                 vectorEffect="non-scaling-stroke"
               />
             )}
-            {testResources.map((resource, index) => (
-              <Fragment key={resource.href}>
-                <image
-                  href={resource.href}
-                  x={resource.x}
-                  y={resource.y}
-                  width={resource.width}
-                  height={resource.height}
-                  preserveAspectRatio="xMidYMid meet"
-                  role="img"
-                  aria-label={`${resource.name} ${resource.label}`}
-                >
-                  <title>{`${resource.name} ${resource.label}`}</title>
-                </image>
-                {index === 0 && (
-                  <g
-                    className="viewport-fixed-support"
-                    role="img"
-                    aria-label={`API ${fixedSupport.label}`}
-                  >
-                    <title>{`API ${fixedSupport.label}`}</title>
+            {preparation.placements.map((entry) => (
+              <g
+                key={entry.placement.id}
+                role="img"
+                aria-label={`${entry.element.name} ${entry.layout.label}`}
+                className={
+                  entry.kind === "flat-icon"
+                    ? "viewport-fixed-support"
+                    : undefined
+                }
+              >
+                <title>{`${entry.element.name} ${entry.layout.label}`}</title>
+                {entry.kind === "isometric" ? (
+                  <image
+                    href={entry.graphic.href}
+                    x={entry.layout.x}
+                    y={entry.layout.y}
+                    width={entry.layout.width}
+                    height={entry.layout.height}
+                    preserveAspectRatio="xMidYMid meet"
+                  />
+                ) : (
+                  <>
                     <polygon
                       className="viewport-support-face viewport-support-side-left"
-                      points={serializeSvgPoints(fixedSupport.positiveYFace)}
+                      points={serializeSvgPoints(entry.layout.positiveYFace)}
                       vectorEffect="non-scaling-stroke"
                     />
                     <polygon
                       className="viewport-support-face viewport-support-side-right"
-                      points={serializeSvgPoints(fixedSupport.positiveXFace)}
+                      points={serializeSvgPoints(entry.layout.positiveXFace)}
                       vectorEffect="non-scaling-stroke"
                     />
                     <polygon
                       className="viewport-support-face viewport-support-top"
-                      points={serializeSvgPoints(fixedSupport.topFace)}
+                      points={serializeSvgPoints(entry.layout.topFace)}
                       vectorEffect="non-scaling-stroke"
                     />
                     <image
-                      href={TEST_API_ICON_URL}
+                      href={entry.graphic.href}
                       x={0}
                       y={0}
                       width={1}
                       height={1}
                       preserveAspectRatio="xMidYMid meet"
-                      transform={fixedSupport.iconTransform}
-                    >
-                      <title>Icono API</title>
-                    </image>
-                  </g>
+                      transform={entry.layout.iconTransform}
+                    />
+                  </>
                 )}
-              </Fragment>
+              </g>
             ))}
-            <text
-              className="viewport-test-label"
-              x={fixedSupport.labelPosition.x}
-              y={fixedSupport.labelPosition.y}
-            >
-              {fixedSupport.label}
-            </text>
-            {testResources.map((resource) => (
+            {preparation.placements.map((entry) => (
               <text
-                key={resource.href}
-                className="viewport-test-label"
-                x={resource.labelPosition.x}
-                y={resource.labelPosition.y}
+                key={entry.placement.id}
+                className="viewport-coordinate-label"
+                x={entry.layout.labelPosition.x}
+                y={entry.layout.labelPosition.y}
               >
-                {resource.label}
+                {entry.layout.label}
               </text>
             ))}
           </g>

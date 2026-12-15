@@ -1,25 +1,43 @@
 import type { CameraTransform } from "@/core/camera/types.ts";
+import { validateDiagram } from "@/core/diagram/domain";
+import type {
+  DiagramDocument,
+  DiagramIssue,
+  ElementPlacement,
+} from "@/core/diagram/types";
 import {
   getProjectedCellCorners,
+  getProjectedRectangleCorners,
   logicalToProjected,
 } from "@/core/geometry/domain.ts";
 import type {
   Cell,
   ProjectedPoint,
+  ProjectedRectangleCorners,
   ScreenPoint,
 } from "@/core/geometry/types.ts";
+import type {
+  FlatIconGraphic,
+  GraphicCatalog,
+  IsometricResourceGraphic,
+} from "@/ui/resources/types";
 import {
   FIXED_SUPPORT_ICON_LOGICAL_MARGIN,
   FIXED_SUPPORT_LOGICAL_SIZE,
   FIXED_SUPPORT_PROJECTED_HEIGHT,
-  TEST_RESOURCE_BASE_WIDTH,
+  ISOMETRIC_RESOURCE_TARGET_BASE_WIDTH,
   WHEEL_DELTA_LINE,
   WHEEL_DELTA_PAGE,
   WHEEL_LINE_STEP,
 } from "./constants.ts";
 import type {
   FixedSupportFaceCorners,
-  TestIsometricResource,
+  FixedSupportLayout,
+  IsometricResourceLayout,
+  PreparedPlacement,
+  PreparedSurface,
+  ViewportGraphicIssue,
+  ViewportPreparation,
 } from "./types.ts";
 
 export function getFixedSupportLayout(cell: Cell) {
@@ -73,24 +91,253 @@ export function getFixedSupportLayout(cell: Cell) {
   };
 }
 
-export function getTestResourceLayout(resource: TestIsometricResource) {
+export function getIsometricResourceLayout(
+  graphic: IsometricResourceGraphic,
+  cell: Cell,
+): IsometricResourceLayout {
   const labelPosition = logicalToProjected({
     space: "logical",
-    x: resource.cell.x + 0.5,
-    y: resource.cell.y + 0.5,
+    x: cell.x + 0.5,
+    y: cell.y + 0.5,
   });
-  const scale = TEST_RESOURCE_BASE_WIDTH / resource.approximateBaseWidth;
+  const scale =
+    ISOMETRIC_RESOURCE_TARGET_BASE_WIDTH / graphic.approximateBaseWidth;
 
   return {
-    name: resource.name,
-    href: resource.href,
     scale,
-    x: labelPosition.x - resource.approximateAnchor.x * scale,
-    y: labelPosition.y - resource.approximateAnchor.y * scale,
-    width: resource.originalWidth * scale,
-    height: resource.originalHeight * scale,
+    x: labelPosition.x - graphic.approximateAnchor.x * scale,
+    y: labelPosition.y - graphic.approximateAnchor.y * scale,
+    width: graphic.originalWidth * scale,
+    height: graphic.originalHeight * scale,
     labelPosition,
-    label: `(${resource.cell.x},${resource.cell.y})`,
+    label: `(${cell.x},${cell.y})`,
+  };
+}
+
+export function comparePlacementDepth(
+  a: ElementPlacement,
+  b: ElementPlacement,
+): number {
+  const aDepth = BigInt(a.cell.x) + BigInt(a.cell.y);
+  const bDepth = BigInt(b.cell.x) + BigInt(b.cell.y);
+  if (aDepth !== bDepth) return aDepth < bDepth ? -1 : 1;
+  if (a.cell.x !== b.cell.x) return a.cell.x < b.cell.x ? -1 : 1;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
+function invalidGraphicFields(
+  graphic: IsometricResourceGraphic | FlatIconGraphic,
+): string[] {
+  const fields: string[] = [];
+  if (graphic.href.trim().length === 0) fields.push("href");
+  for (const dimension of ["originalWidth", "originalHeight"] as const) {
+    if (!Number.isFinite(graphic[dimension]) || graphic[dimension] <= 0)
+      fields.push(dimension);
+  }
+  if (graphic.kind === "isometric") {
+    if (
+      !Number.isFinite(graphic.approximateBaseWidth) ||
+      graphic.approximateBaseWidth <= 0
+    ) {
+      fields.push("approximateBaseWidth");
+    }
+    if (!Number.isFinite(graphic.approximateAnchor.x))
+      fields.push("approximateAnchor.x");
+    if (!Number.isFinite(graphic.approximateAnchor.y))
+      fields.push("approximateAnchor.y");
+  }
+  return fields;
+}
+
+/** Pure UI preparation for typed, immutable inputs. No SVG files are fetched here. */
+export function prepareViewport(
+  document: DiagramDocument,
+  activeViewId: string,
+  graphicCatalog: GraphicCatalog,
+): ViewportPreparation {
+  const documentIssues = validateDiagram(document);
+  if (documentIssues.length > 0)
+    return { status: "invalid-document", issues: documentIssues };
+
+  const viewIndex = document.views.findIndex(
+    (view) => view.id === activeViewId,
+  );
+  const view = document.views[viewIndex];
+  if (!view) return { status: "missing-view", viewId: activeViewId };
+
+  const elements = new Map(
+    document.elements.map((element) => [element.id, element]),
+  );
+  const resources = new Map(
+    document.resources.map((resource) => [resource.id, resource]),
+  );
+  const referenceIssues: DiagramIssue[] = [];
+  const missingGraphics: ViewportGraphicIssue[] = [];
+  const candidates = view.placements.flatMap((placement, index) => {
+    const path = `$.views[${viewIndex}].placements[${index}]`;
+    const element = elements.get(placement.elementId);
+    if (!element) {
+      referenceIssues.push({
+        code: "MISSING_REFERENCE",
+        path: `${path}.elementId`,
+      });
+      return [];
+    }
+    const resource = resources.get(element.resourceId);
+    if (!resource) {
+      const elementIndex = document.elements.indexOf(element);
+      referenceIssues.push({
+        code: "MISSING_REFERENCE",
+        path: `$.elements[${elementIndex}].resourceId`,
+      });
+      return [];
+    }
+    const graphic = graphicCatalog.get(resource.id);
+    if (!graphic) {
+      missingGraphics.push({
+        code: "MISSING_GRAPHIC",
+        path: `${path}.elementId`,
+        placementId: placement.id,
+        resourceId: resource.id,
+        message: `El recurso ${resource.id} (${resource.name}) no tiene representación en el catálogo.`,
+      });
+      return [];
+    }
+    return [{ placement, element, graphic, path }];
+  });
+  if (referenceIssues.length > 0)
+    return { status: "invalid-document", issues: referenceIssues };
+  if (missingGraphics.length > 0)
+    return { status: "unavailable-graphics", issues: missingGraphics };
+
+  const invalidGraphics: ViewportGraphicIssue[] = [];
+  for (const { placement, element, graphic } of candidates) {
+    for (const field of invalidGraphicFields(graphic)) {
+      invalidGraphics.push({
+        code: "INVALID_GRAPHIC",
+        path: `graphicCatalog[${JSON.stringify(element.resourceId)}].${field}`,
+        placementId: placement.id,
+        resourceId: element.resourceId,
+        message: `Definición gráfica inválida: ${element.resourceId}, campo ${field}.`,
+      });
+    }
+  }
+  if (invalidGraphics.length > 0)
+    return { status: "invalid-graphics", issues: invalidGraphics };
+
+  const placements: PreparedPlacement[] = [];
+  for (const { placement, element, graphic, path } of candidates) {
+    if (graphic.kind === "isometric") {
+      const layout = getIsometricResourceLayout(graphic, placement.cell);
+      if (
+        ![
+          layout.scale,
+          layout.x,
+          layout.y,
+          layout.width,
+          layout.height,
+          layout.labelPosition.x,
+          layout.labelPosition.y,
+        ].every(Number.isFinite)
+      ) {
+        return {
+          status: "invalid-graphics",
+          issues: [
+            {
+              code: "NON_FINITE_LAYOUT",
+              path,
+              placementId: placement.id,
+              resourceId: element.resourceId,
+              message: `La representación de ${element.resourceId} produce coordenadas o dimensiones no finitas.`,
+            },
+          ],
+        };
+      }
+      placements.push({
+        kind: "isometric",
+        placement,
+        element,
+        graphic,
+        layout,
+      });
+    } else {
+      let layout: FixedSupportLayout;
+      try {
+        layout = getFixedSupportLayout(placement.cell);
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        return {
+          status: "geometry-error",
+          issues: [
+            {
+              code: "GEOMETRY_ERROR",
+              path: `${path}.cell`,
+              targetId: placement.id,
+              message: error.message,
+            },
+          ],
+        };
+      }
+      const values = [
+        ...[layout.topFace, layout.positiveXFace, layout.positiveYFace].flatMap(
+          (face) => face.flatMap((point) => [point.x, point.y]),
+        ),
+        layout.labelPosition.x,
+        layout.labelPosition.y,
+        ...layout.iconTransform.slice(7, -1).split(" ").map(Number),
+      ];
+      if (!values.every(Number.isFinite)) {
+        return {
+          status: "invalid-graphics",
+          issues: [
+            {
+              code: "NON_FINITE_LAYOUT",
+              path,
+              placementId: placement.id,
+              resourceId: element.resourceId,
+              message: `El soporte de ${element.resourceId} produce resultados no finitos.`,
+            },
+          ],
+        };
+      }
+      placements.push({
+        kind: "flat-icon",
+        placement,
+        element,
+        graphic,
+        layout,
+      });
+    }
+  }
+
+  const surfaces: PreparedSurface[] = [];
+  for (const [index, surface] of view.surfaces.entries()) {
+    let corners: ProjectedRectangleCorners;
+    try {
+      corners = getProjectedRectangleCorners(surface.rectangle);
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      return {
+        status: "geometry-error",
+        issues: [
+          {
+            code: "GEOMETRY_ERROR",
+            path: `$.views[${viewIndex}].surfaces[${index}].rectangle`,
+            targetId: surface.id,
+            message: error.message,
+          },
+        ],
+      };
+    }
+    surfaces.push({ surface, points: serializeSvgPoints(corners) });
+  }
+
+  return {
+    status: "ready",
+    placements: [...placements].sort((a, b) =>
+      comparePlacementDepth(a.placement, b.placement),
+    ),
+    surfaces,
   };
 }
 

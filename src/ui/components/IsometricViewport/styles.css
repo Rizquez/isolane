@@ -25,7 +25,7 @@
   stroke: var(--color-grid-line);
 }
 
-.viewport-test-surface {
+.viewport-surface {
   fill: var(--color-surface-fill);
   fill-opacity: 0.22;
   stroke: var(--color-surface-border);
@@ -40,7 +40,7 @@
   stroke-width: 2;
 }
 
-.viewport-test-label {
+.viewport-coordinate-label {
   fill: var(--color-element-label);
   font-size: 13px;
   font-weight: 650;
@@ -64,4 +64,14 @@
 
 .viewport-support-side-right {
   fill: var(--color-support-side-right);
+}
+
+.viewport-diagnostics {
+  color: CanvasText;
+  padding: 1.5rem;
+  max-height: 100%;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  cursor: default;
+  user-select: text;
 }
