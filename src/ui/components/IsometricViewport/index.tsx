@@ -1,7 +1,7 @@
 import { useId, useMemo } from "react";
 import { TILE_HEIGHT, TILE_WIDTH } from "@/core/geometry/constants.ts";
 import { useIsometricViewport } from "./hooks/useIsometricViewport";
-import { useViewportSelection } from "./hooks/useViewportSelection";
+import { useViewportInteraction } from "./hooks/useViewportInteraction";
 import { getSupportOutline } from "./selection";
 import type { IsometricViewportProps } from "./types";
 import {
@@ -17,42 +17,46 @@ export function IsometricViewport({
   graphicCatalog,
   selectedPlacementId,
   onSelectionChange,
+  onPlacementMove,
 }: IsometricViewportProps) {
   const patternId = useId();
+  const instructionsId = useId();
   const preparation = useMemo(
     () => prepareViewport(document, activeViewId, graphicCatalog),
     [document, activeViewId, graphicCatalog],
   );
+  const navigation = useIsometricViewport();
   const {
     containerRef,
     camera,
     size,
-    isPanning,
     hoveredCell,
-    cancelGesture,
     cameraTransform,
     highlightCorners,
+  } = navigation;
+  const {
+    placements,
+    selectedPlacement,
+    selectedCellCorners,
+    isPanning,
+    isMoving,
+    invalidDestination,
     onPointerDown,
     onPointerMove,
     onPointerEnter,
     onPointerUp,
     onPointerCancel,
     onPointerLeave,
-  } = useIsometricViewport();
-  const {
-    selectedPlacement,
-    selectedCellCorners,
-    selectAtScreenPoint,
     onKeyDown,
-  } = useViewportSelection({
+  } = useViewportInteraction({
     document,
     activeViewId,
+    graphicCatalog,
     preparation,
     selectedPlacementId,
     onSelectionChange,
-    camera,
-    size,
-    cancelGesture,
+    onPlacementMove,
+    navigation,
   });
   const isHoveringSelectedCell =
     selectedPlacement !== null &&
@@ -63,32 +67,37 @@ export function IsometricViewport({
   return (
     <div
       ref={containerRef}
-      className={`isometric-viewport${isPanning ? " is-panning" : ""}`}
+      className={`isometric-viewport${isPanning ? " is-panning" : ""}${isMoving ? " is-moving" : ""}${invalidDestination ? " has-invalid-destination" : ""}`}
       role="region"
       aria-label="Espacio de trabajo isométrico"
+      aria-describedby={instructionsId}
       tabIndex={0}
       onKeyDown={onKeyDown}
-      onPointerDown={(event) => {
-        if (preparation.status === "ready") onPointerDown(event);
-      }}
+      onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerEnter={onPointerEnter}
-      onPointerUp={(event) => {
-        const click = onPointerUp(event);
-        if (click) selectAtScreenPoint(click);
-      }}
+      onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
       onLostPointerCapture={onPointerCancel}
       onPointerLeave={onPointerLeave}
     >
+      <span id={instructionsId} className="viewport-instructions">
+        Pulsa un elemento para seleccionarlo o arrástralo para moverlo entre
+        celdas. Arrastra el fondo para desplazar la cámara y usa la rueda para
+        acercar o alejar. Escape cancela el movimiento y limpia la selección.
+      </span>
       <span
         className="viewport-selection-status"
         role="status"
         aria-atomic="true"
       >
-        {selectedPlacement
-          ? `Seleccionado: ${selectedPlacement.element.name} ${selectedPlacement.layout.label}. Colocación ${selectedPlacement.placement.id}.`
-          : "Sin selección."}
+        {invalidDestination
+          ? "Destino inválido. El movimiento no se confirmará."
+          : isMoving && selectedPlacement
+            ? `Moviendo: ${selectedPlacement.element.name} a ${selectedPlacement.layout.label}.`
+            : selectedPlacement
+              ? `Seleccionado: ${selectedPlacement.element.name} ${selectedPlacement.layout.label}. Colocación ${selectedPlacement.placement.id}.`
+              : "Sin selección."}
       </span>
       {preparation.status !== "ready" && (
         <div className="viewport-diagnostics" role="alert">
@@ -126,9 +135,6 @@ export function IsometricViewport({
           viewBox={`0 0 ${size.width} ${size.height}`}
           preserveAspectRatio="none"
         >
-          <title>
-            Drag to scroll and use the scroll wheel to zoom in or out
-          </title>
           <defs>
             <pattern
               id={patternId}
@@ -166,14 +172,14 @@ export function IsometricViewport({
                 pointerEvents="none"
               />
             )}
-            {highlightCorners && (
+            {!isMoving && highlightCorners && (
               <polygon
                 className={`viewport-cell-highlight${isHoveringSelectedCell ? " is-selected" : ""}`}
                 points={serializeSvgPoints(highlightCorners)}
                 vectorEffect="non-scaling-stroke"
               />
             )}
-            {preparation.placements.map((entry) => (
+            {placements.map((entry) => (
               <g
                 key={entry.placement.id}
                 role="img"
@@ -245,7 +251,7 @@ export function IsometricViewport({
                   ))}
               </g>
             ))}
-            {preparation.placements.map((entry) => (
+            {placements.map((entry) => (
               <text
                 key={entry.placement.id}
                 className="viewport-coordinate-label"

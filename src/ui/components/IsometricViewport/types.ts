@@ -3,9 +3,15 @@ import type {
   DiagramIssue,
   ElementPlacement,
   ModelElement,
+  MovePlacementRequest,
   VisualSurface,
 } from "@/core/diagram/types";
-import type { ProjectedPoint } from "@/core/geometry/types.ts";
+import type {
+  Cell,
+  ProjectedPoint,
+  ScreenPoint,
+} from "@/core/geometry/types.ts";
+import type { Camera, ViewportSize } from "@/core/camera/types";
 import type {
   FlatIconGraphic,
   GraphicCatalog,
@@ -18,6 +24,10 @@ export type IsometricViewportProps = Readonly<{
   graphicCatalog: GraphicCatalog;
   selectedPlacementId: string | null;
   onSelectionChange: (placementId: string | null) => void;
+  onPlacementMove: (
+    request: MovePlacementRequest,
+    expectedDocument: DiagramDocument,
+  ) => void;
 }>;
 
 export type IsometricResourceLayout = Readonly<{
@@ -129,3 +139,45 @@ export type PanGesture = Readonly<{
   isPanning: boolean;
   clickCancelled: boolean;
 }>;
+
+export type PlacementPreparation =
+  | Readonly<{ status: "ready"; entry: PreparedPlacement }>
+  | Readonly<{
+      status: "invalid-graphics";
+      issues: readonly ViewportGraphicIssue[];
+    }>
+  | Readonly<{
+      status: "geometry-error";
+      issues: readonly ViewportGeometryIssue[];
+    }>;
+
+export type MovementPreview = Readonly<{
+  source: readonly PreparedPlacement[];
+  target: PreparedPlacement;
+  cell: Cell | null;
+  valid: boolean;
+  placements: readonly PreparedPlacement[];
+}>;
+
+type GestureOrigin = Readonly<{
+  pointerId: number;
+  start: ClientPosition;
+  previous: ClientPosition;
+  startPoint: ScreenPoint;
+  camera: Camera;
+  size: ViewportSize;
+  document: DiagramDocument;
+  activeViewId: string;
+  preparation: ViewportPreparation;
+}>;
+
+export type ViewportGesture = GestureOrigin &
+  (
+    | Readonly<{ kind: "pending"; target: PreparedPlacement | null }>
+    | Readonly<{ kind: "pan"; target: null }>
+    | Readonly<{
+        kind: "move";
+        target: PreparedPlacement;
+        preview: MovementPreview | null;
+      }>
+  );

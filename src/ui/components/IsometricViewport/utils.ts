@@ -4,6 +4,7 @@ import type {
   DiagramDocument,
   DiagramIssue,
   ElementPlacement,
+  ModelElement,
 } from "@/core/diagram/types";
 import {
   getProjectedCellCorners,
@@ -35,6 +36,7 @@ import type {
   FixedSupportLayout,
   IsometricResourceLayout,
   PreparedPlacement,
+  PlacementPreparation,
   PreparedSurface,
   ViewportGraphicIssue,
   ViewportPreparation,
@@ -173,6 +175,134 @@ function invalidGraphicFields(
   return fields;
 }
 
+/** Reused by full preparation and a single placement's movement preview. */
+export function preparePlacementGraphic(
+  placement: ElementPlacement,
+  element: ModelElement,
+  graphic: IsometricResourceGraphic | FlatIconGraphic,
+  path: string,
+): PlacementPreparation {
+  if (graphic.kind === "isometric") {
+    const layout = getIsometricResourceLayout(graphic, placement.cell);
+    if (
+      ![
+        layout.scale,
+        layout.x,
+        layout.y,
+        layout.width,
+        layout.height,
+        layout.labelPosition.x,
+        layout.labelPosition.y,
+      ].every(Number.isFinite)
+    ) {
+      return {
+        status: "invalid-graphics",
+        issues: [
+          {
+            code: "NON_FINITE_LAYOUT",
+            path,
+            placementId: placement.id,
+            resourceId: element.resourceId,
+            message: `La representación de ${element.resourceId} produce coordenadas o dimensiones no finitas.`,
+          },
+        ],
+      };
+    }
+    const hitBounds = getIsometricHitBounds(graphic, layout);
+    if (!isUsableHitBounds(hitBounds)) {
+      return {
+        status: "invalid-graphics",
+        issues: [
+          {
+            code: "INVALID_HIT_BOUNDS",
+            path,
+            placementId: placement.id,
+            resourceId: element.resourceId,
+            message:
+              "El área de interacción proyectada debe ser finita y no degenerada.",
+          },
+        ],
+      };
+    }
+    return {
+      status: "ready",
+      entry: {
+        kind: "isometric",
+        placement,
+        element,
+        graphic,
+        layout,
+        hitBounds,
+      },
+    };
+  } else {
+    let layout: FixedSupportLayout;
+    try {
+      layout = getFixedSupportLayout(placement.cell);
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      return {
+        status: "geometry-error",
+        issues: [
+          {
+            code: "GEOMETRY_ERROR",
+            path: `${path}.cell`,
+            targetId: placement.id,
+            message: error.message,
+          },
+        ],
+      };
+    }
+    const values = [
+      ...[layout.topFace, layout.positiveXFace, layout.positiveYFace].flatMap(
+        (face) => face.flatMap((point) => [point.x, point.y]),
+      ),
+      layout.labelPosition.x,
+      layout.labelPosition.y,
+      ...layout.iconTransform.slice(7, -1).split(" ").map(Number),
+    ];
+    if (!values.every(Number.isFinite)) {
+      return {
+        status: "invalid-graphics",
+        issues: [
+          {
+            code: "NON_FINITE_LAYOUT",
+            path,
+            placementId: placement.id,
+            resourceId: element.resourceId,
+            message: `El soporte de ${element.resourceId} produce resultados no finitos.`,
+          },
+        ],
+      };
+    }
+    if (!hasUsableSupportFaces(layout)) {
+      return {
+        status: "invalid-graphics",
+        issues: [
+          {
+            code: "INVALID_HIT_BOUNDS",
+            path,
+            placementId: placement.id,
+            resourceId: element.resourceId,
+            message:
+              "Las caras de interacción del soporte deben ser finitas y no degeneradas.",
+          },
+        ],
+      };
+    }
+    return {
+      status: "ready",
+      entry: {
+        kind: "flat-icon",
+        placement,
+        element,
+        graphic,
+        layout,
+      },
+    };
+  }
+}
+
 /** Pure UI preparation for typed, immutable inputs. No SVG files are fetched here. */
 export function prepareViewport(
   document: DiagramDocument,
@@ -251,119 +381,9 @@ export function prepareViewport(
 
   const placements: PreparedPlacement[] = [];
   for (const { placement, element, graphic, path } of candidates) {
-    if (graphic.kind === "isometric") {
-      const layout = getIsometricResourceLayout(graphic, placement.cell);
-      if (
-        ![
-          layout.scale,
-          layout.x,
-          layout.y,
-          layout.width,
-          layout.height,
-          layout.labelPosition.x,
-          layout.labelPosition.y,
-        ].every(Number.isFinite)
-      ) {
-        return {
-          status: "invalid-graphics",
-          issues: [
-            {
-              code: "NON_FINITE_LAYOUT",
-              path,
-              placementId: placement.id,
-              resourceId: element.resourceId,
-              message: `La representación de ${element.resourceId} produce coordenadas o dimensiones no finitas.`,
-            },
-          ],
-        };
-      }
-      const hitBounds = getIsometricHitBounds(graphic, layout);
-      if (!isUsableHitBounds(hitBounds)) {
-        return {
-          status: "invalid-graphics",
-          issues: [
-            {
-              code: "INVALID_HIT_BOUNDS",
-              path,
-              placementId: placement.id,
-              resourceId: element.resourceId,
-              message:
-                "El área de interacción proyectada debe ser finita y no degenerada.",
-            },
-          ],
-        };
-      }
-      placements.push({
-        kind: "isometric",
-        placement,
-        element,
-        graphic,
-        layout,
-        hitBounds,
-      });
-    } else {
-      let layout: FixedSupportLayout;
-      try {
-        layout = getFixedSupportLayout(placement.cell);
-      } catch (error) {
-        if (!(error instanceof RangeError)) throw error;
-        return {
-          status: "geometry-error",
-          issues: [
-            {
-              code: "GEOMETRY_ERROR",
-              path: `${path}.cell`,
-              targetId: placement.id,
-              message: error.message,
-            },
-          ],
-        };
-      }
-      const values = [
-        ...[layout.topFace, layout.positiveXFace, layout.positiveYFace].flatMap(
-          (face) => face.flatMap((point) => [point.x, point.y]),
-        ),
-        layout.labelPosition.x,
-        layout.labelPosition.y,
-        ...layout.iconTransform.slice(7, -1).split(" ").map(Number),
-      ];
-      if (!values.every(Number.isFinite)) {
-        return {
-          status: "invalid-graphics",
-          issues: [
-            {
-              code: "NON_FINITE_LAYOUT",
-              path,
-              placementId: placement.id,
-              resourceId: element.resourceId,
-              message: `El soporte de ${element.resourceId} produce resultados no finitos.`,
-            },
-          ],
-        };
-      }
-      if (!hasUsableSupportFaces(layout)) {
-        return {
-          status: "invalid-graphics",
-          issues: [
-            {
-              code: "INVALID_HIT_BOUNDS",
-              path,
-              placementId: placement.id,
-              resourceId: element.resourceId,
-              message:
-                "Las caras de interacción del soporte deben ser finitas y no degeneradas.",
-            },
-          ],
-        };
-      }
-      placements.push({
-        kind: "flat-icon",
-        placement,
-        element,
-        graphic,
-        layout,
-      });
-    }
+    const result = preparePlacementGraphic(placement, element, graphic, path);
+    if (result.status !== "ready") return result;
+    placements.push(result.entry);
   }
 
   const surfaces: PreparedSurface[] = [];

@@ -1,5 +1,20 @@
 import { getRectangleCorners } from "@/core/geometry/domain";
-import type { DiagramDocument, DiagramIssue } from "./types";
+import type { Cell } from "@/core/geometry/types";
+import type {
+  DiagramDocument,
+  DiagramIssue,
+  MovePlacementRequest,
+  MovePlacementResult,
+} from "./types";
+
+function validateCell(cell: Cell, path: string): DiagramIssue[] {
+  const issues: DiagramIssue[] = [];
+  for (const axis of ["x", "y"] as const) {
+    if (!Number.isSafeInteger(cell[axis]))
+      issues.push({ code: "INVALID_CELL", path: `${path}.${axis}` });
+  }
+  return issues;
+}
 
 export function validateDiagram(
   document: DiagramDocument,
@@ -45,11 +60,7 @@ export function validateDiagram(
       const path = `${viewPath}.placements[${index}]`;
       validateId(placement.id, `${path}.id`, placementIds);
       validateReference(placement.elementId, `${path}.elementId`, elementIds);
-      for (const axis of ["x", "y"] as const) {
-        if (!Number.isSafeInteger(placement.cell[axis])) {
-          issues.push({ code: "INVALID_CELL", path: `${path}.cell.${axis}` });
-        }
-      }
+      issues.push(...validateCell(placement.cell, `${path}.cell`));
     });
     view.surfaces.forEach((surface, index) => {
       const path = `${viewPath}.surfaces[${index}]`;
@@ -64,4 +75,56 @@ export function validateDiagram(
   });
 
   return issues;
+}
+
+/** Destination diagnostics use the requested placement's document path,
+ * $.views[viewIndex].placements[placementIndex].cell.x (or .y).
+ * Input document diagnostics retain validateDiagram's original paths.
+ */
+export function movePlacement(
+  document: DiagramDocument,
+  request: MovePlacementRequest,
+): MovePlacementResult {
+  const issues = validateDiagram(document);
+  if (issues.length > 0) return { status: "invalid-document", issues };
+  const viewIndex = document.views.findIndex(
+    (view) => view.id === request.viewId,
+  );
+  const view = document.views[viewIndex];
+  if (!view) return { status: "missing-view", viewId: request.viewId };
+  const placementIndex = view.placements.findIndex(
+    (placement) => placement.id === request.placementId,
+  );
+  const placement = view.placements[placementIndex];
+  if (!placement)
+    return {
+      status: "missing-placement",
+      viewId: request.viewId,
+      placementId: request.placementId,
+    };
+  const cellIssues = validateCell(
+    request.cell,
+    `$.views[${viewIndex}].placements[${placementIndex}].cell`,
+  );
+  if (cellIssues.length > 0)
+    return { status: "invalid-cell", issues: cellIssues };
+  if (
+    placement.cell.x === request.cell.x &&
+    placement.cell.y === request.cell.y
+  )
+    return { status: "unchanged", document };
+  const placements = view.placements.map((entry, index) =>
+    index === placementIndex
+      ? { ...placement, cell: { x: request.cell.x, y: request.cell.y } }
+      : entry,
+  );
+  return {
+    status: "moved",
+    document: {
+      ...document,
+      views: document.views.map((entry, index) =>
+        index === viewIndex ? { ...view, placements } : entry,
+      ),
+    },
+  };
 }

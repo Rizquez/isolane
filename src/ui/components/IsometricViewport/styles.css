@@ -10,8 +10,13 @@
   user-select: none;
 }
 
-.isometric-viewport.is-panning {
+.isometric-viewport.is-panning,
+.isometric-viewport.is-moving {
   cursor: grabbing;
+}
+
+.isometric-viewport.has-invalid-destination {
+  cursor: not-allowed;
 }
 
 .isometric-viewport:focus-visible {
@@ -66,7 +71,8 @@
   pointer-events: none;
 }
 
-.viewport-selection-status {
+.viewport-selection-status,
+.viewport-instructions {
   position: absolute;
   width: 1px;
   height: 1px;

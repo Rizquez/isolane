@@ -45,3 +45,20 @@ export type DiagramIssue = Readonly<{
     | "INVALID_RECTANGLE";
   path: string;
 }>;
+
+export type MovePlacementRequest = Readonly<{
+  viewId: string;
+  placementId: string;
+  cell: Cell;
+}>;
+
+export type MovePlacementResult =
+  | Readonly<{ status: "moved" | "unchanged"; document: DiagramDocument }>
+  | Readonly<{ status: "invalid-document"; issues: readonly DiagramIssue[] }>
+  | Readonly<{ status: "missing-view"; viewId: string }>
+  | Readonly<{
+      status: "missing-placement";
+      viewId: string;
+      placementId: string;
+    }>
+  | Readonly<{ status: "invalid-cell"; issues: readonly DiagramIssue[] }>;
