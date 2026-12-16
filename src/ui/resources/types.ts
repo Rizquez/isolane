@@ -5,6 +5,13 @@ export type IsometricResourceGraphic = Readonly<{
   originalHeight: number;
   approximateBaseWidth: number;
   approximateAnchor: Readonly<{ x: number; y: number }>;
+  // Estimated interaction area, not an exact silhouette or a base footprint.
+  approximateHitBounds: Readonly<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  }>;
 }>;
 
 export type FlatIconGraphic = Readonly<{

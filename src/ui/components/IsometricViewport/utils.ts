@@ -39,6 +39,11 @@ import type {
   ViewportGraphicIssue,
   ViewportPreparation,
 } from "./types.ts";
+import {
+  getIsometricHitBounds,
+  hasUsableSupportFaces,
+  isUsableHitBounds,
+} from "./selection";
 
 export function getFixedSupportLayout(cell: Cell) {
   const inset = (1 - FIXED_SUPPORT_LOGICAL_SIZE) / 2;
@@ -145,6 +150,25 @@ function invalidGraphicFields(
       fields.push("approximateAnchor.x");
     if (!Number.isFinite(graphic.approximateAnchor.y))
       fields.push("approximateAnchor.y");
+    const bounds = graphic.approximateHitBounds;
+    if (!Number.isFinite(bounds.x) || bounds.x < 0)
+      fields.push("approximateHitBounds.x");
+    if (!Number.isFinite(bounds.y) || bounds.y < 0)
+      fields.push("approximateHitBounds.y");
+    if (!Number.isFinite(bounds.width) || bounds.width <= 0)
+      fields.push("approximateHitBounds.width");
+    if (!Number.isFinite(bounds.height) || bounds.height <= 0)
+      fields.push("approximateHitBounds.height");
+    if (
+      !Number.isFinite(bounds.x + bounds.width) ||
+      bounds.x + bounds.width > graphic.originalWidth
+    )
+      fields.push("approximateHitBounds.width");
+    if (
+      !Number.isFinite(bounds.y + bounds.height) ||
+      bounds.y + bounds.height > graphic.originalHeight
+    )
+      fields.push("approximateHitBounds.height");
   }
   return fields;
 }
@@ -212,7 +236,7 @@ export function prepareViewport(
 
   const invalidGraphics: ViewportGraphicIssue[] = [];
   for (const { placement, element, graphic } of candidates) {
-    for (const field of invalidGraphicFields(graphic)) {
+    for (const field of new Set(invalidGraphicFields(graphic))) {
       invalidGraphics.push({
         code: "INVALID_GRAPHIC",
         path: `graphicCatalog[${JSON.stringify(element.resourceId)}].${field}`,
@@ -253,12 +277,29 @@ export function prepareViewport(
           ],
         };
       }
+      const hitBounds = getIsometricHitBounds(graphic, layout);
+      if (!isUsableHitBounds(hitBounds)) {
+        return {
+          status: "invalid-graphics",
+          issues: [
+            {
+              code: "INVALID_HIT_BOUNDS",
+              path,
+              placementId: placement.id,
+              resourceId: element.resourceId,
+              message:
+                "El área de interacción proyectada debe ser finita y no degenerada.",
+            },
+          ],
+        };
+      }
       placements.push({
         kind: "isometric",
         placement,
         element,
         graphic,
         layout,
+        hitBounds,
       });
     } else {
       let layout: FixedSupportLayout;
@@ -296,6 +337,21 @@ export function prepareViewport(
               placementId: placement.id,
               resourceId: element.resourceId,
               message: `El soporte de ${element.resourceId} produce resultados no finitos.`,
+            },
+          ],
+        };
+      }
+      if (!hasUsableSupportFaces(layout)) {
+        return {
+          status: "invalid-graphics",
+          issues: [
+            {
+              code: "INVALID_HIT_BOUNDS",
+              path,
+              placementId: placement.id,
+              resourceId: element.resourceId,
+              message:
+                "Las caras de interacción del soporte deben ser finitas y no degeneradas.",
             },
           ],
         };

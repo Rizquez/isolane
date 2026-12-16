@@ -14,6 +14,11 @@
   cursor: grabbing;
 }
 
+.isometric-viewport:focus-visible {
+  outline: 2px solid var(--color-selection-border);
+  outline-offset: -2px;
+}
+
 .isometric-viewport svg {
   display: block;
   width: 100%;
@@ -38,6 +43,39 @@
   fill-opacity: 0.14;
   stroke: var(--color-cell-highlight);
   stroke-width: 2;
+}
+
+.viewport-selected-cell {
+  fill: var(--color-selection-fill);
+  fill-opacity: 0.1;
+  stroke: var(--color-selection-border);
+  stroke-width: 3;
+  pointer-events: none;
+}
+
+.viewport-cell-highlight.is-selected {
+  stroke-dasharray: 4 3;
+  stroke-width: 1.5;
+}
+
+.viewport-selection-frame {
+  fill: none;
+  stroke: var(--color-selection-border);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.viewport-selection-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 .viewport-coordinate-label {

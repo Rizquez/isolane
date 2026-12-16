@@ -16,6 +16,8 @@ export type IsometricViewportProps = Readonly<{
   document: DiagramDocument;
   activeViewId: string;
   graphicCatalog: GraphicCatalog;
+  selectedPlacementId: string | null;
+  onSelectionChange: (placementId: string | null) => void;
 }>;
 
 export type IsometricResourceLayout = Readonly<{
@@ -26,6 +28,18 @@ export type IsometricResourceLayout = Readonly<{
   height: number;
   labelPosition: ProjectedPoint;
   label: string;
+}>;
+
+export type ProjectedHitBounds = Readonly<{
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}>;
+
+export type SelectionScope = Readonly<{
+  documentId: string;
+  viewId: string;
 }>;
 
 export type FixedSupportFaceCorners = readonly [
@@ -53,6 +67,7 @@ export type PreparedPlacement = Readonly<{
         kind: "isometric";
         graphic: IsometricResourceGraphic;
         layout: IsometricResourceLayout;
+        hitBounds: ProjectedHitBounds;
       }>
     | Readonly<{
         kind: "flat-icon";
@@ -67,7 +82,11 @@ export type PreparedSurface = Readonly<{
 }>;
 
 export type ViewportGraphicIssue = Readonly<{
-  code: "MISSING_GRAPHIC" | "INVALID_GRAPHIC" | "NON_FINITE_LAYOUT";
+  code:
+    | "MISSING_GRAPHIC"
+    | "INVALID_GRAPHIC"
+    | "NON_FINITE_LAYOUT"
+    | "INVALID_HIT_BOUNDS";
   path: string;
   placementId: string;
   resourceId: string;
@@ -103,8 +122,10 @@ export type ClientPosition = Readonly<{
   clientY: number;
 }>;
 
-export type PanGesture = Readonly<
-  ClientPosition & {
-    pointerId: number;
-  }
->;
+export type PanGesture = Readonly<{
+  pointerId: number;
+  start: ClientPosition;
+  previous: ClientPosition;
+  isPanning: boolean;
+  clickCancelled: boolean;
+}>;

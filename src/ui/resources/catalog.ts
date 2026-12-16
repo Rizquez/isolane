@@ -12,6 +12,7 @@ export const GRAPHIC_CATALOG: GraphicCatalog = new Map([
       originalHeight: 508.85101,
       approximateBaseWidth: 375,
       approximateAnchor: { x: 271.47, y: 360.85 },
+      approximateHitBounds: { x: 83, y: 0, width: 377, height: 473 },
     },
   ],
   [
@@ -23,6 +24,7 @@ export const GRAPHIC_CATALOG: GraphicCatalog = new Map([
       originalHeight: 554.586,
       approximateBaseWidth: 360,
       approximateAnchor: { x: 282.77, y: 386.28 },
+      approximateHitBounds: { x: 104, y: 0, width: 361, height: 484 },
     },
   ],
   [
@@ -34,6 +36,7 @@ export const GRAPHIC_CATALOG: GraphicCatalog = new Map([
       originalHeight: 477,
       approximateBaseWidth: 508,
       approximateAnchor: { x: 334.35, y: 291.5 },
+      approximateHitBounds: { x: 80, y: 30, width: 509, height: 411 },
     },
   ],
   [

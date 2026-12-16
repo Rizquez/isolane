@@ -1,6 +1,8 @@
 import { useId, useMemo } from "react";
 import { TILE_HEIGHT, TILE_WIDTH } from "@/core/geometry/constants.ts";
 import { useIsometricViewport } from "./hooks/useIsometricViewport";
+import { useViewportSelection } from "./hooks/useViewportSelection";
+import { getSupportOutline } from "./selection";
 import type { IsometricViewportProps } from "./types";
 import {
   prepareViewport,
@@ -13,6 +15,8 @@ export function IsometricViewport({
   document,
   activeViewId,
   graphicCatalog,
+  selectedPlacementId,
+  onSelectionChange,
 }: IsometricViewportProps) {
   const patternId = useId();
   const preparation = useMemo(
@@ -24,6 +28,8 @@ export function IsometricViewport({
     camera,
     size,
     isPanning,
+    hoveredCell,
+    cancelGesture,
     cameraTransform,
     highlightCorners,
     onPointerDown,
@@ -33,6 +39,25 @@ export function IsometricViewport({
     onPointerCancel,
     onPointerLeave,
   } = useIsometricViewport();
+  const {
+    selectedPlacement,
+    selectedCellCorners,
+    selectAtScreenPoint,
+    onKeyDown,
+  } = useViewportSelection({
+    document,
+    activeViewId,
+    preparation,
+    selectedPlacementId,
+    onSelectionChange,
+    camera,
+    size,
+    cancelGesture,
+  });
+  const isHoveringSelectedCell =
+    selectedPlacement !== null &&
+    hoveredCell?.x === selectedPlacement.placement.cell.x &&
+    hoveredCell?.y === selectedPlacement.placement.cell.y;
   const cameraTransformSerialized = serializeCameraTransform(cameraTransform);
 
   return (
@@ -41,14 +66,30 @@ export function IsometricViewport({
       className={`isometric-viewport${isPanning ? " is-panning" : ""}`}
       role="region"
       aria-label="Espacio de trabajo isométrico"
-      onPointerDown={onPointerDown}
+      tabIndex={0}
+      onKeyDown={onKeyDown}
+      onPointerDown={(event) => {
+        if (preparation.status === "ready") onPointerDown(event);
+      }}
       onPointerMove={onPointerMove}
       onPointerEnter={onPointerEnter}
-      onPointerUp={onPointerUp}
+      onPointerUp={(event) => {
+        const click = onPointerUp(event);
+        if (click) selectAtScreenPoint(click);
+      }}
       onPointerCancel={onPointerCancel}
       onLostPointerCapture={onPointerCancel}
       onPointerLeave={onPointerLeave}
     >
+      <span
+        className="viewport-selection-status"
+        role="status"
+        aria-atomic="true"
+      >
+        {selectedPlacement
+          ? `Seleccionado: ${selectedPlacement.element.name} ${selectedPlacement.layout.label}. Colocación ${selectedPlacement.placement.id}.`
+          : "Sin selección."}
+      </span>
       {preparation.status !== "ready" && (
         <div className="viewport-diagnostics" role="alert">
           <p>No se puede representar la vista.</p>
@@ -117,9 +158,17 @@ export function IsometricViewport({
                 vectorEffect="non-scaling-stroke"
               />
             ))}
+            {selectedCellCorners && (
+              <polygon
+                className="viewport-selected-cell"
+                points={serializeSvgPoints(selectedCellCorners)}
+                vectorEffect="non-scaling-stroke"
+                pointerEvents="none"
+              />
+            )}
             {highlightCorners && (
               <polygon
-                className="viewport-cell-highlight"
+                className={`viewport-cell-highlight${isHoveringSelectedCell ? " is-selected" : ""}`}
                 points={serializeSvgPoints(highlightCorners)}
                 vectorEffect="non-scaling-stroke"
               />
@@ -173,6 +222,27 @@ export function IsometricViewport({
                     />
                   </>
                 )}
+                {entry.placement.id === selectedPlacement?.placement.id &&
+                  (entry.kind === "isometric" ? (
+                    <rect
+                      className="viewport-selection-frame"
+                      x={entry.hitBounds.x}
+                      y={entry.hitBounds.y}
+                      width={entry.hitBounds.width}
+                      height={entry.hitBounds.height}
+                      vectorEffect="non-scaling-stroke"
+                      pointerEvents="none"
+                    />
+                  ) : (
+                    <polygon
+                      className="viewport-selection-frame"
+                      points={serializeSvgPoints(
+                        getSupportOutline(entry.layout),
+                      )}
+                      vectorEffect="non-scaling-stroke"
+                      pointerEvents="none"
+                    />
+                  ))}
               </g>
             ))}
             {preparation.placements.map((entry) => (

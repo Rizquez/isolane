@@ -5,6 +5,9 @@ export const FIXED_SUPPORT_LOGICAL_SIZE = 0.7;
 export const FIXED_SUPPORT_PROJECTED_HEIGHT = 0.2 * UNIT_LENGTH;
 export const FIXED_SUPPORT_ICON_LOGICAL_MARGIN = 0.1;
 export const ZOOM_SENSITIVITY = 0.0015;
+export const PAN_THRESHOLD = 4;
+// Numerical boundary tolerance in projected units, not extra screen hit padding.
+export const HIT_BOUNDARY_TOLERANCE = 1e-9;
 export const WHEEL_LINE_STEP = 16;
 
 export const WHEEL_DELTA_LINE = 1;
