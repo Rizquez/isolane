@@ -1,33 +1,50 @@
+import type { RefObject, PointerEvent } from "react";
 import type {
   DiagramDocument,
   DiagramIssue,
   ElementPlacement,
   ModelElement,
-  MovePlacementRequest,
   VisualSurface,
 } from "@/core/diagram/types";
 import type {
   Cell,
   ProjectedPoint,
+  ProjectedRectangleCorners,
   ScreenPoint,
 } from "@/core/geometry/types.ts";
-import type { Camera, ViewportSize } from "@/core/camera/types";
+import type {
+  Camera,
+  CameraTransform,
+  ViewportSize,
+} from "@/core/camera/types";
 import type {
   FlatIconGraphic,
-  GraphicCatalog,
   IsometricResourceGraphic,
 } from "@/ui/resources/types";
 
+export type ViewportNavigation = Readonly<{
+  containerRef: RefObject<HTMLDivElement | null>;
+  camera: Camera;
+  size: ViewportSize;
+  hoveredCell: Cell | null;
+  cameraTransform: CameraTransform;
+  highlightCorners: readonly ProjectedPoint[] | null;
+}>;
+
 export type IsometricViewportProps = Readonly<{
-  document: DiagramDocument;
-  activeViewId: string;
-  graphicCatalog: GraphicCatalog;
-  selectedPlacementId: string | null;
-  onSelectionChange: (placementId: string | null) => void;
-  onPlacementMove: (
-    request: MovePlacementRequest,
-    expectedDocument: DiagramDocument,
-  ) => void;
+  preparation: ViewportPreparation;
+  navigation: ViewportNavigation;
+  placements: readonly PreparedPlacement[];
+  selectedPlacement: PreparedPlacement | null;
+  selectedCellCorners: readonly ProjectedPoint[] | null;
+  isPanning: boolean;
+  isMoving: boolean;
+  invalidDestination: boolean;
+  insertionActive: boolean;
+  insertionPreview: InsertionPreview | null;
+  onPointerDown: (event: PointerEvent<HTMLDivElement>) => void;
+  onPointerEnter: (event: PointerEvent<HTMLDivElement>) => void;
+  onPointerLeave: () => void;
 }>;
 
 export type IsometricResourceLayout = Readonly<{
@@ -68,23 +85,24 @@ export type FixedSupportLayout = Readonly<{
   label: string;
 }>;
 
+export type PreparedGraphic =
+  | Readonly<{
+      kind: "isometric";
+      graphic: IsometricResourceGraphic;
+      layout: IsometricResourceLayout;
+      hitBounds: ProjectedHitBounds;
+    }>
+  | Readonly<{
+      kind: "flat-icon";
+      graphic: FlatIconGraphic;
+      layout: FixedSupportLayout;
+    }>;
+
 export type PreparedPlacement = Readonly<{
   placement: ElementPlacement;
   element: ModelElement;
 }> &
-  (
-    | Readonly<{
-        kind: "isometric";
-        graphic: IsometricResourceGraphic;
-        layout: IsometricResourceLayout;
-        hitBounds: ProjectedHitBounds;
-      }>
-    | Readonly<{
-        kind: "flat-icon";
-        graphic: FlatIconGraphic;
-        layout: FixedSupportLayout;
-      }>
-  );
+  PreparedGraphic;
 
 export type PreparedSurface = Readonly<{
   surface: VisualSurface;
@@ -181,3 +199,32 @@ export type ViewportGesture = GestureOrigin &
         preview: MovementPreview | null;
       }>
   );
+
+export type GraphicAtCellResult =
+  | Readonly<{ status: "ready"; graphic: PreparedGraphic }>
+  | Readonly<{
+      status: "invalid-graphics";
+      code: "NON_FINITE_LAYOUT" | "INVALID_HIT_BOUNDS";
+      message: string;
+    }>
+  | Readonly<{ status: "geometry-error"; message: string }>;
+
+type InsertionPreviewSource = Readonly<{
+  resourceId: string;
+  definition: IsometricResourceGraphic | FlatIconGraphic | undefined;
+  cell: Cell | null;
+}>;
+export type InsertionPreview = InsertionPreviewSource &
+  (
+    | Readonly<{
+        status: "ready";
+        cell: Cell;
+        cellCorners: ProjectedRectangleCorners;
+        graphic: PreparedGraphic;
+      }>
+    | Readonly<{ status: "invalid"; message: string }>
+  );
+export type InsertionDrawing = Readonly<{
+  kind: "insertion";
+  preview: Extract<InsertionPreview, { status: "ready" }>;
+}>;

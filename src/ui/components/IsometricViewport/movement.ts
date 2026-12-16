@@ -1,6 +1,5 @@
 import { screenToProjected } from "@/core/camera/domain";
 import type { Camera, ViewportSize } from "@/core/camera/types";
-import { movePlacement } from "@/core/diagram/domain";
 import type {
   DiagramDocument,
   MovePlacementRequest,
@@ -19,17 +18,6 @@ import type {
   ViewportPreparation,
 } from "./types";
 import { comparePlacementDepth, preparePlacementGraphic } from "./utils";
-
-/** Pure state updater used by App; stale snapshots never overwrite newer data. */
-export function applyPlacementMove(
-  current: DiagramDocument,
-  expectedDocument: DiagramDocument,
-  request: MovePlacementRequest,
-): DiagramDocument {
-  if (current !== expectedDocument) return current;
-  const result = movePlacement(current, request);
-  return result.status === "moved" ? result.document : current;
-}
 
 export function isInsideViewport(
   point: ScreenPoint,

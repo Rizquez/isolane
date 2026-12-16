@@ -62,3 +62,33 @@ export type MovePlacementResult =
       placementId: string;
     }>
   | Readonly<{ status: "invalid-cell"; issues: readonly DiagramIssue[] }>;
+
+export type CreateElementPlacementRequest = Readonly<{
+  viewId: string;
+  resourceId: string;
+  elementId: string;
+  placementId: string;
+  cell: Cell;
+}>;
+
+export type CreateElementPlacementResult =
+  | Readonly<{ status: "created"; document: DiagramDocument }>
+  | Readonly<{ status: "invalid-document"; issues: readonly DiagramIssue[] }>
+  | Readonly<{ status: "missing-view"; viewId: string }>
+  | Readonly<{ status: "missing-resource"; resourceId: string }>
+  | Readonly<{ status: "invalid-request"; issues: readonly DiagramIssue[] }>;
+
+export type RemovePlacementRequest = Readonly<{
+  viewId: string;
+  placementId: string;
+}>;
+
+export type RemovePlacementResult =
+  | Readonly<{ status: "removed"; document: DiagramDocument }>
+  | Readonly<{ status: "invalid-document"; issues: readonly DiagramIssue[] }>
+  | Readonly<{ status: "missing-view"; viewId: string }>
+  | Readonly<{
+      status: "missing-placement";
+      viewId: string;
+      placementId: string;
+    }>;

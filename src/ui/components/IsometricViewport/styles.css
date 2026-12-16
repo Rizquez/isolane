@@ -19,6 +19,28 @@
   cursor: not-allowed;
 }
 
+.isometric-viewport.is-inserting {
+  cursor: copy;
+}
+.isometric-viewport.is-inserting.is-panning {
+  cursor: grabbing;
+}
+.isometric-viewport.is-inserting.has-invalid-destination {
+  cursor: not-allowed;
+}
+.viewport-insertion-preview {
+  opacity: 0.55;
+  pointer-events: none;
+}
+.viewport-insertion-cell {
+  fill: var(--color-cell-highlight);
+  fill-opacity: 0.14;
+  stroke: var(--color-cell-highlight);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+
 .isometric-viewport:focus-visible {
   outline: 2px solid var(--color-selection-border);
   outline-offset: -2px;

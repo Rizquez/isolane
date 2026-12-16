@@ -1,31 +1,68 @@
-import { useId, useMemo } from "react";
+import { useId } from "react";
 import { TILE_HEIGHT, TILE_WIDTH } from "@/core/geometry/constants.ts";
-import { useIsometricViewport } from "./hooks/useIsometricViewport";
-import { useViewportInteraction } from "./hooks/useViewportInteraction";
 import { getSupportOutline } from "./selection";
-import type { IsometricViewportProps } from "./types";
-import {
-  prepareViewport,
-  serializeCameraTransform,
-  serializeSvgPoints,
-} from "./utils.ts";
+import { interleaveInsertionPreview } from "./insertion";
+import type { IsometricViewportProps, PreparedGraphic } from "./types";
+import { serializeCameraTransform, serializeSvgPoints } from "./utils";
 import "./styles.css";
 
+function renderResourceGraphic(entry: PreparedGraphic) {
+  return entry.kind === "isometric" ? (
+    <image
+      href={entry.graphic.href}
+      x={entry.layout.x}
+      y={entry.layout.y}
+      width={entry.layout.width}
+      height={entry.layout.height}
+      preserveAspectRatio="xMidYMid meet"
+    />
+  ) : (
+    <>
+      <polygon
+        className="viewport-support-face viewport-support-side-left"
+        points={serializeSvgPoints(entry.layout.positiveYFace)}
+        vectorEffect="non-scaling-stroke"
+      />
+      <polygon
+        className="viewport-support-face viewport-support-side-right"
+        points={serializeSvgPoints(entry.layout.positiveXFace)}
+        vectorEffect="non-scaling-stroke"
+      />
+      <polygon
+        className="viewport-support-face viewport-support-top"
+        points={serializeSvgPoints(entry.layout.topFace)}
+        vectorEffect="non-scaling-stroke"
+      />
+      <image
+        href={entry.graphic.href}
+        x={0}
+        y={0}
+        width={1}
+        height={1}
+        preserveAspectRatio="xMidYMid meet"
+        transform={entry.layout.iconTransform}
+      />
+    </>
+  );
+}
+
 export function IsometricViewport({
-  document,
-  activeViewId,
-  graphicCatalog,
-  selectedPlacementId,
-  onSelectionChange,
-  onPlacementMove,
+  preparation,
+  navigation,
+  placements,
+  selectedPlacement,
+  selectedCellCorners,
+  isPanning,
+  isMoving,
+  invalidDestination,
+  insertionActive,
+  insertionPreview,
+  onPointerDown,
+  onPointerEnter,
+  onPointerLeave,
 }: IsometricViewportProps) {
   const patternId = useId();
   const instructionsId = useId();
-  const preparation = useMemo(
-    () => prepareViewport(document, activeViewId, graphicCatalog),
-    [document, activeViewId, graphicCatalog],
-  );
-  const navigation = useIsometricViewport();
   const {
     containerRef,
     camera,
@@ -34,70 +71,48 @@ export function IsometricViewport({
     cameraTransform,
     highlightCorners,
   } = navigation;
-  const {
-    placements,
-    selectedPlacement,
-    selectedCellCorners,
-    isPanning,
-    isMoving,
-    invalidDestination,
-    onPointerDown,
-    onPointerMove,
-    onPointerEnter,
-    onPointerUp,
-    onPointerCancel,
-    onPointerLeave,
-    onKeyDown,
-  } = useViewportInteraction({
-    document,
-    activeViewId,
-    graphicCatalog,
-    preparation,
-    selectedPlacementId,
-    onSelectionChange,
-    onPlacementMove,
-    navigation,
-  });
   const isHoveringSelectedCell =
     selectedPlacement !== null &&
     hoveredCell?.x === selectedPlacement.placement.cell.x &&
     hoveredCell?.y === selectedPlacement.placement.cell.y;
   const cameraTransformSerialized = serializeCameraTransform(cameraTransform);
-
+  const drawings = interleaveInsertionPreview(placements, insertionPreview);
   return (
     <div
       ref={containerRef}
-      className={`isometric-viewport${isPanning ? " is-panning" : ""}${isMoving ? " is-moving" : ""}${invalidDestination ? " has-invalid-destination" : ""}`}
+      className={`isometric-viewport${isPanning ? " is-panning" : ""}${isMoving ? " is-moving" : ""}${insertionActive ? " is-inserting" : ""}${invalidDestination ? " has-invalid-destination" : ""}`}
       role="region"
       aria-label="Espacio de trabajo isométrico"
       aria-describedby={instructionsId}
       tabIndex={0}
-      onKeyDown={onKeyDown}
       onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
       onPointerEnter={onPointerEnter}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerCancel}
-      onLostPointerCapture={onPointerCancel}
       onPointerLeave={onPointerLeave}
     >
       <span id={instructionsId} className="viewport-instructions">
         Pulsa un elemento para seleccionarlo o arrástralo para moverlo entre
-        celdas. Arrastra el fondo para desplazar la cámara y usa la rueda para
-        acercar o alejar. Escape cancela el movimiento y limpia la selección.
+        celdas. Activa un recurso del panel y pulsa una celda, o arrástralo
+        desde el panel. Eliminar colocación, Delete o Backspace eliminan solo la
+        colocación seleccionada. Arrastra el fondo para desplazar la cámara y
+        usa la rueda para acercar o alejar. Escape cancela el movimiento y
+        limpia la selección.
       </span>
       <span
         className="viewport-selection-status"
         role="status"
         aria-atomic="true"
       >
-        {invalidDestination
-          ? "Destino inválido. El movimiento no se confirmará."
-          : isMoving && selectedPlacement
-            ? `Moviendo: ${selectedPlacement.element.name} a ${selectedPlacement.layout.label}.`
-            : selectedPlacement
-              ? `Seleccionado: ${selectedPlacement.element.name} ${selectedPlacement.layout.label}. Colocación ${selectedPlacement.placement.id}.`
-              : "Sin selección."}
+        {insertionActive
+          ? invalidDestination
+            ? "Destino de incorporación inválido."
+            : "Incorporación activa. Pulsa una celda o cancela con Escape."
+          : invalidDestination
+            ? "Destino inválido. El movimiento no se confirmará."
+            : isMoving && selectedPlacement
+              ? `Moviendo: ${selectedPlacement.element.name} a ${selectedPlacement.layout.label}.`
+              : selectedPlacement
+                ? `Seleccionado: ${selectedPlacement.element.name} ${selectedPlacement.layout.label}. Colocación ${selectedPlacement.placement.id}.`
+                : "Sin selección."}
       </span>
       {preparation.status !== "ready" && (
         <div className="viewport-diagnostics" role="alert">
@@ -164,6 +179,13 @@ export function IsometricViewport({
                 vectorEffect="non-scaling-stroke"
               />
             ))}
+            {insertionPreview?.status === "ready" && (
+              <polygon
+                className="viewport-insertion-cell"
+                points={serializeSvgPoints(insertionPreview.cellCorners)}
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
             {selectedCellCorners && (
               <polygon
                 className="viewport-selected-cell"
@@ -172,85 +194,59 @@ export function IsometricViewport({
                 pointerEvents="none"
               />
             )}
-            {!isMoving && highlightCorners && (
+            {!isMoving && !insertionActive && highlightCorners && (
               <polygon
                 className={`viewport-cell-highlight${isHoveringSelectedCell ? " is-selected" : ""}`}
                 points={serializeSvgPoints(highlightCorners)}
                 vectorEffect="non-scaling-stroke"
               />
             )}
-            {placements.map((entry) => (
-              <g
-                key={entry.placement.id}
-                role="img"
-                aria-label={`${entry.element.name} ${entry.layout.label}`}
-                className={
-                  entry.kind === "flat-icon"
-                    ? "viewport-fixed-support"
-                    : undefined
-                }
-              >
-                <title>{`${entry.element.name} ${entry.layout.label}`}</title>
-                {entry.kind === "isometric" ? (
-                  <image
-                    href={entry.graphic.href}
-                    x={entry.layout.x}
-                    y={entry.layout.y}
-                    width={entry.layout.width}
-                    height={entry.layout.height}
-                    preserveAspectRatio="xMidYMid meet"
-                  />
-                ) : (
-                  <>
-                    <polygon
-                      className="viewport-support-face viewport-support-side-left"
-                      points={serializeSvgPoints(entry.layout.positiveYFace)}
-                      vectorEffect="non-scaling-stroke"
-                    />
-                    <polygon
-                      className="viewport-support-face viewport-support-side-right"
-                      points={serializeSvgPoints(entry.layout.positiveXFace)}
-                      vectorEffect="non-scaling-stroke"
-                    />
-                    <polygon
-                      className="viewport-support-face viewport-support-top"
-                      points={serializeSvgPoints(entry.layout.topFace)}
-                      vectorEffect="non-scaling-stroke"
-                    />
-                    <image
-                      href={entry.graphic.href}
-                      x={0}
-                      y={0}
-                      width={1}
-                      height={1}
-                      preserveAspectRatio="xMidYMid meet"
-                      transform={entry.layout.iconTransform}
-                    />
-                  </>
-                )}
-                {entry.placement.id === selectedPlacement?.placement.id &&
-                  (entry.kind === "isometric" ? (
-                    <rect
-                      className="viewport-selection-frame"
-                      x={entry.hitBounds.x}
-                      y={entry.hitBounds.y}
-                      width={entry.hitBounds.width}
-                      height={entry.hitBounds.height}
-                      vectorEffect="non-scaling-stroke"
-                      pointerEvents="none"
-                    />
-                  ) : (
-                    <polygon
-                      className="viewport-selection-frame"
-                      points={serializeSvgPoints(
-                        getSupportOutline(entry.layout),
-                      )}
-                      vectorEffect="non-scaling-stroke"
-                      pointerEvents="none"
-                    />
-                  ))}
-              </g>
-            ))}
+            {drawings.map((entry) =>
+              entry.kind === "insertion" ? (
+                <g
+                  key={JSON.stringify(["insertion"])}
+                  className="viewport-insertion-preview"
+                  aria-hidden="true"
+                >
+                  {renderResourceGraphic(entry.preview.graphic)}
+                </g>
+              ) : (
+                <g
+                  key={JSON.stringify(["placement", entry.placement.id])}
+                  role="img"
+                  aria-label={`${entry.element.name} ${entry.layout.label}`}
+                  className={
+                    entry.kind === "flat-icon"
+                      ? "viewport-fixed-support"
+                      : undefined
+                  }
+                >
+                  <title>{`${entry.element.name} ${entry.layout.label}`}</title>
+                  {renderResourceGraphic(entry)}
+                  {entry.placement.id === selectedPlacement?.placement.id &&
+                    (entry.kind === "isometric" ? (
+                      <rect
+                        className="viewport-selection-frame"
+                        x={entry.hitBounds.x}
+                        y={entry.hitBounds.y}
+                        width={entry.hitBounds.width}
+                        height={entry.hitBounds.height}
+                        vectorEffect="non-scaling-stroke"
+                        pointerEvents="none"
+                      />
+                    ) : (
+                      <polygon
+                        className="viewport-selection-frame"
+                        points={serializeSvgPoints(
+                          getSupportOutline(entry.layout),
+                        )}
+                        vectorEffect="non-scaling-stroke"
+                        pointerEvents="none"
+                      />
+                    ))}
+                </g>
+              ),
+            )}
             {placements.map((entry) => (
               <text
                 key={entry.placement.id}

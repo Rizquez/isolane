@@ -1,29 +1,188 @@
 import { useState } from "react";
-import type { DiagramDocument } from "@/core/diagram/types";
+import type { Cell } from "@/core/geometry/types";
 import { IsometricViewport } from "@/ui/components/IsometricViewport";
-import { applyPlacementMove } from "@/ui/components/IsometricViewport/movement";
+import { ResourcePanel } from "@/ui/components/ResourcePanel";
+import { prepareInsertionPreview } from "@/ui/components/IsometricViewport/insertion";
 import { GRAPHIC_CATALOG } from "@/ui/resources/catalog";
 import { DEMO_ACTIVE_VIEW_ID, DEMO_DOCUMENT } from "./demo";
+import { useEditorInteraction } from "./hooks/useEditorInteraction";
+import {
+  applyCreation,
+  applyMovement,
+  applyRemoval,
+  isCreationContextCurrent,
+} from "./updates";
+import type { AppState, InsertionContext } from "./types";
+import type { ViewportPreparation } from "@/ui/components/IsometricViewport/types";
+import "./styles.css";
 
 function App() {
-  const [document, setDocument] = useState<DiagramDocument>(DEMO_DOCUMENT);
-  const [selectedPlacementId, setSelectedPlacementId] = useState<string | null>(
-    null,
-  );
+  const [state, setState] = useState<AppState>({
+    document: DEMO_DOCUMENT,
+    selectedPlacementId: null,
+    activeResourceId: null,
+    operationIssue: null,
+  });
+  const creationAvailable =
+    typeof globalThis.crypto?.randomUUID === "function" &&
+    globalThis.isSecureContext === true;
+  function onCreate(
+    cell: Cell,
+    context: InsertionContext,
+    preparation: ViewportPreparation,
+  ) {
+    if (
+      !isCreationContextCurrent(
+        state,
+        context,
+        DEMO_ACTIVE_VIEW_ID,
+        GRAPHIC_CATALOG,
+        preparation,
+      )
+    )
+      return;
+    if (
+      !creationAvailable ||
+      typeof globalThis.crypto?.randomUUID !== "function"
+    ) {
+      setState((current) => ({
+        ...current,
+        operationIssue: {
+          code: "IDENTIFIERS_UNAVAILABLE",
+          message:
+            "La incorporación requiere un contexto seguro con crypto.randomUUID disponible.",
+        },
+      }));
+      return;
+    }
+    const preview = prepareInsertionPreview(
+      context.resourceId,
+      GRAPHIC_CATALOG.get(context.resourceId),
+      cell,
+    );
+    if (preview.status !== "ready") return;
+    // Randomness is deliberately outside React's repeatable state updater.
+    const elementId = globalThis.crypto.randomUUID();
+    const placementId = globalThis.crypto.randomUUID();
+    const request = {
+      viewId: context.viewId,
+      resourceId: context.resourceId,
+      elementId,
+      placementId,
+      cell,
+    };
+    setState((current) =>
+      applyCreation(
+        current,
+        request,
+        context,
+        DEMO_ACTIVE_VIEW_ID,
+        GRAPHIC_CATALOG,
+        preparation,
+      ),
+    );
+  }
+  const {
+    rootRef,
+    viewport,
+    preparation,
+    activeResourceId,
+    canRemove,
+    requestRemoval,
+    resourceDragging,
+    onPointerMove,
+    onPointerUp,
+    onPointerCancel,
+    onKeyDown,
+    onResourceDown,
+    onResourceActivate,
+  } = useEditorInteraction({
+    state,
+    activeViewId: DEMO_ACTIVE_VIEW_ID,
+    graphicCatalog: GRAPHIC_CATALOG,
+    creationAvailable,
+    onSelectionChange: (id) =>
+      setState((current) =>
+        current.selectedPlacementId === id
+          ? current
+          : { ...current, selectedPlacementId: id, operationIssue: null },
+      ),
+    onResourceChange: (id) =>
+      setState((current) => ({
+        ...current,
+        activeResourceId: current.activeResourceId === id ? null : id,
+        operationIssue: null,
+      })),
+    onCancelInsertion: () =>
+      setState((current) =>
+        current.activeResourceId === null && current.operationIssue === null
+          ? current
+          : { ...current, activeResourceId: null, operationIssue: null },
+      ),
+    onContextChange: () =>
+      setState((current) =>
+        current.activeResourceId === null && current.operationIssue === null
+          ? current
+          : { ...current, activeResourceId: null, operationIssue: null },
+      ),
+    onMove: (request, expected) =>
+      setState((current) =>
+        applyMovement(current, request, expected, DEMO_ACTIVE_VIEW_ID),
+      ),
+    onCreate,
+    onRemove: (request, expected) =>
+      setState((current) =>
+        applyRemoval(current, request, expected, DEMO_ACTIVE_VIEW_ID),
+      ),
+  });
+  const issue = state.operationIssue;
+  const issueText = issue
+    ? "message" in issue
+      ? issue.message
+      : `No se pudo completar la operación: ${issue.result.status}.${"issues" in issue.result ? " " + issue.result.issues.map((item) => item.code + ": " + item.path).join("; ") : ""}`
+    : null;
   return (
-    <IsometricViewport
-      document={document}
-      activeViewId={DEMO_ACTIVE_VIEW_ID}
-      graphicCatalog={GRAPHIC_CATALOG}
-      selectedPlacementId={selectedPlacementId}
-      onSelectionChange={setSelectedPlacementId}
-      onPlacementMove={(request, expectedDocument) => {
-        setDocument((current) =>
-          applyPlacementMove(current, expectedDocument, request),
-        );
-      }}
-    />
+    <main
+      ref={rootRef}
+      className={`isolane-app${resourceDragging ? " is-resource-dragging" : ""}${resourceDragging && viewport.invalidDestination ? " has-invalid-insertion" : ""}`}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerCancel}
+      onLostPointerCapture={onPointerCancel}
+      onKeyDown={onKeyDown}
+    >
+      <aside className="app-resources" aria-label="Recursos y acciones">
+        <ResourcePanel
+          resources={state.document.resources}
+          catalog={GRAPHIC_CATALOG}
+          activeResourceId={activeResourceId}
+          disabled={!creationAvailable || preparation.status !== "ready"}
+          onPointerDown={onResourceDown}
+          onActivate={onResourceActivate}
+        />
+        {!creationAvailable && (
+          <p className="app-operation-issue" role="status">
+            No se puede incorporar: crypto.randomUUID no está disponible o el
+            contexto no es seguro. Puedes navegar, seleccionar, mover y
+            eliminar.
+          </p>
+        )}
+        <button
+          type="button"
+          className="app-delete"
+          disabled={!canRemove}
+          onClick={requestRemoval}
+        >
+          Eliminar colocación
+        </button>
+        {issueText && (
+          <p className="app-operation-issue" role="alert">
+            {issueText}
+          </p>
+        )}
+      </aside>
+      <IsometricViewport {...viewport} />
+    </main>
   );
 }
-
 export default App;

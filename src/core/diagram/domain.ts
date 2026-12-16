@@ -5,6 +5,10 @@ import type {
   DiagramIssue,
   MovePlacementRequest,
   MovePlacementResult,
+  CreateElementPlacementRequest,
+  CreateElementPlacementResult,
+  RemovePlacementRequest,
+  RemovePlacementResult,
 } from "./types";
 
 function validateCell(cell: Cell, path: string): DiagramIssue[] {
@@ -124,6 +128,109 @@ export function movePlacement(
       ...document,
       views: document.views.map((entry, index) =>
         index === viewIndex ? { ...view, placements } : entry,
+      ),
+    },
+  };
+}
+
+/** invalid-request paths are rooted in the request, not the document.
+ * Document diagnostics retain validateDiagram's original paths.
+ */
+export function createElementPlacement(
+  document: DiagramDocument,
+  request: CreateElementPlacementRequest,
+): CreateElementPlacementResult {
+  const documentIssues = validateDiagram(document);
+  if (documentIssues.length)
+    return { status: "invalid-document", issues: documentIssues };
+  const view = document.views.find((entry) => entry.id === request.viewId);
+  if (!view) return { status: "missing-view", viewId: request.viewId };
+  const resource = document.resources.find(
+    (entry) => entry.id === request.resourceId,
+  );
+  if (!resource)
+    return { status: "missing-resource", resourceId: request.resourceId };
+  const issues: DiagramIssue[] = [];
+  const identities = [
+    {
+      id: request.elementId,
+      path: "$.elementId",
+    },
+    {
+      id: request.placementId,
+      path: "$.placementId",
+    },
+  ];
+  for (const { id, path } of identities)
+    if (id.trim().length === 0) issues.push({ code: "INVALID_ID", path });
+  if (
+    request.elementId.trim().length > 0 &&
+    document.elements.some((entry) => entry.id === request.elementId)
+  )
+    issues.push({ code: "DUPLICATE_ID", path: "$.elementId" });
+  if (
+    request.placementId.trim().length > 0 &&
+    document.views.some((entry) =>
+      entry.placements.some(
+        (placement) => placement.id === request.placementId,
+      ),
+    )
+  )
+    issues.push({ code: "DUPLICATE_ID", path: "$.placementId" });
+  issues.push(...validateCell(request.cell, "$.cell"));
+  if (issues.length) return { status: "invalid-request", issues };
+  const element = {
+    id: request.elementId,
+    name: resource.name,
+    resourceId: resource.id,
+  };
+  const placement = {
+    id: request.placementId,
+    elementId: element.id,
+    cell: { x: request.cell.x, y: request.cell.y },
+  };
+  return {
+    status: "created",
+    document: {
+      ...document,
+      elements: [...document.elements, element],
+      views: document.views.map((entry) =>
+        entry === view
+          ? { ...view, placements: [...view.placements, placement] }
+          : entry,
+      ),
+    },
+  };
+}
+
+export function removePlacement(
+  document: DiagramDocument,
+  request: RemovePlacementRequest,
+): RemovePlacementResult {
+  const issues = validateDiagram(document);
+  if (issues.length) return { status: "invalid-document", issues };
+  const view = document.views.find((entry) => entry.id === request.viewId);
+  if (!view) return { status: "missing-view", viewId: request.viewId };
+  const placement = view.placements.find(
+    (entry) => entry.id === request.placementId,
+  );
+  if (!placement)
+    return {
+      status: "missing-placement",
+      viewId: request.viewId,
+      placementId: request.placementId,
+    };
+  return {
+    status: "removed",
+    document: {
+      ...document,
+      views: document.views.map((entry) =>
+        entry === view
+          ? {
+              ...view,
+              placements: view.placements.filter((item) => item !== placement),
+            }
+          : entry,
       ),
     },
   };
