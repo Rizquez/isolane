@@ -1,52 +1,158 @@
 import { useId } from "react";
 import { TILE_HEIGHT, TILE_WIDTH } from "@/core/geometry/constants.ts";
-import { TEST_CELL } from "./constants.ts";
-import { useIsometricViewport } from "./hooks/useIsometricViewport";
-import { serializeCameraTransform, serializeSvgPoints } from "./utils.ts";
+import type { Cell } from "@/core/geometry/types";
+import { interleaveInsertionPreview } from "./insertion";
+import type { IsometricViewportProps, PreparedGraphic } from "./types";
+import { serializeCameraTransform, serializeSvgPoints } from "./utils";
 import "./styles.css";
 
-export function IsometricViewport() {
+function formatCellCoordinates(cell: Cell): string {
+  return `(${cell.x},${cell.y})`;
+}
+
+function renderResourceGraphic(entry: PreparedGraphic) {
+  return entry.kind === "isometric" ? (
+    <image
+      href={entry.graphic.href}
+      x={entry.layout.x}
+      y={entry.layout.y}
+      width={entry.layout.width}
+      height={entry.layout.height}
+      preserveAspectRatio="xMidYMid meet"
+    />
+  ) : (
+    <>
+      <polygon
+        className="viewport-support-face viewport-support-side-left"
+        points={serializeSvgPoints(entry.layout.positiveYFace)}
+        vectorEffect="non-scaling-stroke"
+      />
+      <polygon
+        className="viewport-support-face viewport-support-side-right"
+        points={serializeSvgPoints(entry.layout.positiveXFace)}
+        vectorEffect="non-scaling-stroke"
+      />
+      <polygon
+        className="viewport-support-face viewport-support-top"
+        points={serializeSvgPoints(entry.layout.topFace)}
+        vectorEffect="non-scaling-stroke"
+      />
+      <image
+        href={entry.graphic.href}
+        x={0}
+        y={0}
+        width={1}
+        height={1}
+        preserveAspectRatio="xMidYMid meet"
+        transform={entry.layout.iconTransform}
+      />
+    </>
+  );
+}
+
+export function IsometricViewport({
+  preparation,
+  navigation,
+  placements,
+  selectedPlacement,
+  selectedCellCorners,
+  isPanning,
+  isMoving,
+  invalidDestination,
+  insertionActive,
+  insertionPreview,
+  onPointerDown,
+  onPointerEnter,
+  onPointerLeave,
+}: IsometricViewportProps) {
   const patternId = useId();
+  const instructionsId = useId();
   const {
     containerRef,
     camera,
     size,
-    isPanning,
+    hoveredCell,
     cameraTransform,
-    testElementCorners,
-    testLabelPosition,
     highlightCorners,
-    onPointerDown,
-    onPointerMove,
-    onPointerEnter,
-    onPointerUp,
-    onPointerCancel,
-    onPointerLeave,
-  } = useIsometricViewport();
+  } = navigation;
+  const isHoveringSelectedCell =
+    selectedPlacement !== null &&
+    hoveredCell?.x === selectedPlacement.placement.cell.x &&
+    hoveredCell?.y === selectedPlacement.placement.cell.y;
   const cameraTransformSerialized = serializeCameraTransform(cameraTransform);
-
+  const drawings = interleaveInsertionPreview(placements, insertionPreview);
   return (
     <div
       ref={containerRef}
-      className={`isometric-viewport${isPanning ? " is-panning" : ""}`}
+      className={`isometric-viewport${isPanning ? " is-panning" : ""}${isMoving ? " is-moving" : ""}${insertionActive ? " is-inserting" : ""}${invalidDestination ? " has-invalid-destination" : ""}`}
       role="region"
-      aria-label="Espacio de trabajo isométrico"
+      aria-label="Isometric workspace"
+      aria-describedby={instructionsId}
+      tabIndex={0}
       onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
       onPointerEnter={onPointerEnter}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerCancel}
-      onLostPointerCapture={onPointerCancel}
       onPointerLeave={onPointerLeave}
     >
-      {size.width > 0 && size.height > 0 && (
+      <span id={instructionsId} className="viewport-instructions">
+        Click an element to select it or drag it to move it between cells.
+        Activate a resource in the panel and click a cell, or drag it from the
+        panel. Remove placement, Delete or Backspace remove only the selected
+        placement. Drag the background to pan and use the wheel to zoom in or
+        out. Escape cancels movement and clears the selection.
+      </span>
+      <span
+        className="viewport-selection-status"
+        role="status"
+        aria-atomic="true"
+      >
+        {insertionActive
+          ? invalidDestination
+            ? "Invalid insertion destination."
+            : "Insertion mode active. Click a cell or cancel with Escape."
+          : invalidDestination
+            ? "Invalid destination. The move will not be confirmed."
+            : isMoving && selectedPlacement
+              ? `Moving: ${selectedPlacement.element.name} to ${formatCellCoordinates(selectedPlacement.placement.cell)}.`
+              : selectedPlacement
+                ? `Selected: ${selectedPlacement.element.name} ${formatCellCoordinates(selectedPlacement.placement.cell)}. Placement ${selectedPlacement.placement.id}.`
+                : "No selection."}
+      </span>
+      {preparation.status !== "ready" && (
+        <div className="viewport-diagnostics" role="alert">
+          <p>Cannot render the view.</p>
+          {preparation.status === "missing-view" ? (
+            <p>View not found: {preparation.viewId}</p>
+          ) : (
+            <ul>
+              {preparation.issues.map((issue) => (
+                <li
+                  key={JSON.stringify([
+                    issue.code,
+                    issue.path,
+                    "placementId" in issue ? issue.placementId : "",
+                  ])}
+                >
+                  <strong>{issue.code}</strong>: {issue.path}
+                  {"placementId" in issue && (
+                    <>
+                      {" "}
+                      — Placement {issue.placementId}, resource{" "}
+                      {issue.resourceId}.
+                    </>
+                  )}
+                  {"targetId" in issue && <> — {issue.targetId}.</>}
+                  {"message" in issue && <> {issue.message}</>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      {preparation.status === "ready" && size.width > 0 && size.height > 0 && (
         <svg
           viewBox={`0 0 ${size.width} ${size.height}`}
           preserveAspectRatio="none"
         >
-          <title>
-            Drag to scroll and use the scroll wheel to zoom in or out
-          </title>
           <defs>
             <pattern
               id={patternId}
@@ -68,25 +174,60 @@ export function IsometricViewport() {
             fill={`url(#${patternId})`}
           />
           <g transform={cameraTransformSerialized} pointerEvents="none">
-            <polygon
-              className="viewport-test-element"
-              points={serializeSvgPoints(testElementCorners)}
-              vectorEffect="non-scaling-stroke"
-            />
-            {highlightCorners && (
+            {preparation.surfaces.map(({ surface, points }) => (
               <polygon
-                className="viewport-cell-highlight"
+                key={surface.id}
+                className="viewport-surface"
+                points={points}
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
+            {insertionPreview?.status === "ready" && (
+              <polygon
+                className="viewport-insertion-cell"
+                points={serializeSvgPoints(insertionPreview.cellCorners)}
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
+            {selectedCellCorners && (
+              <polygon
+                className="viewport-selected-cell"
+                points={serializeSvgPoints(selectedCellCorners)}
+                vectorEffect="non-scaling-stroke"
+                pointerEvents="none"
+              />
+            )}
+            {!isMoving && !insertionActive && highlightCorners && (
+              <polygon
+                className={`viewport-cell-highlight${isHoveringSelectedCell ? " is-selected" : ""}`}
                 points={serializeSvgPoints(highlightCorners)}
                 vectorEffect="non-scaling-stroke"
               />
             )}
-            <text
-              className="viewport-test-label"
-              x={testLabelPosition.x}
-              y={testLabelPosition.y}
-            >
-              {`(${TEST_CELL.x},${TEST_CELL.y})`}
-            </text>
+            {drawings.map((entry) =>
+              entry.kind === "insertion" ? (
+                <g
+                  key={JSON.stringify(["insertion"])}
+                  className="viewport-insertion-preview"
+                  aria-hidden="true"
+                >
+                  {renderResourceGraphic(entry.preview.graphic)}
+                </g>
+              ) : (
+                <g
+                  key={JSON.stringify(["placement", entry.placement.id])}
+                  role="img"
+                  aria-label={`${entry.element.name} ${formatCellCoordinates(entry.placement.cell)}`}
+                  className={
+                    entry.kind === "flat-icon"
+                      ? "viewport-fixed-support"
+                      : undefined
+                  }
+                >
+                  {renderResourceGraphic(entry)}
+                </g>
+              ),
+            )}
           </g>
         </svg>
       )}

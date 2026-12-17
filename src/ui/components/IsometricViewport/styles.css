@@ -10,8 +10,39 @@
   user-select: none;
 }
 
-.isometric-viewport.is-panning {
+.isometric-viewport.is-panning,
+.isometric-viewport.is-moving {
   cursor: grabbing;
+}
+
+.isometric-viewport.has-invalid-destination {
+  cursor: not-allowed;
+}
+
+.isometric-viewport.is-inserting {
+  cursor: copy;
+}
+.isometric-viewport.is-inserting.is-panning {
+  cursor: grabbing;
+}
+.isometric-viewport.is-inserting.has-invalid-destination {
+  cursor: not-allowed;
+}
+.viewport-insertion-preview {
+  opacity: 0.55;
+  pointer-events: none;
+}
+.viewport-insertion-cell {
+  fill: var(--color-cell-highlight);
+  fill-opacity: 0.14;
+  stroke: var(--color-cell-highlight);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+
+.isometric-viewport:focus {
+  outline: none;
 }
 
 .isometric-viewport svg {
@@ -25,10 +56,12 @@
   stroke: var(--color-grid-line);
 }
 
-.viewport-test-element {
-  fill: var(--color-element-fill);
-  stroke: var(--color-element-border);
-  stroke-width: 2;
+.viewport-surface {
+  fill: var(--color-surface-fill);
+  fill-opacity: 0.22;
+  stroke: var(--color-surface-border);
+  stroke-opacity: 0.65;
+  stroke-width: 1;
 }
 
 .viewport-cell-highlight {
@@ -38,10 +71,56 @@
   stroke-width: 2;
 }
 
-.viewport-test-label {
-  fill: var(--color-element-label);
-  font-size: 13px;
-  font-weight: 650;
-  text-anchor: middle;
-  dominant-baseline: central;
+.viewport-selected-cell {
+  fill: var(--color-selection-fill);
+  fill-opacity: 0.1;
+  stroke: var(--color-selection-border);
+  stroke-width: 3;
+  pointer-events: none;
+}
+
+.viewport-cell-highlight.is-selected {
+  stroke-dasharray: 4 3;
+  stroke-width: 1.5;
+}
+
+.viewport-selection-status,
+.viewport-instructions {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.viewport-support-face {
+  stroke: var(--color-support-border);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.viewport-support-top {
+  fill: var(--color-support-top);
+}
+
+.viewport-support-side-left {
+  fill: var(--color-support-side-left);
+}
+
+.viewport-support-side-right {
+  fill: var(--color-support-side-right);
+}
+
+.viewport-diagnostics {
+  color: CanvasText;
+  padding: 1.5rem;
+  max-height: 100%;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  cursor: default;
+  user-select: text;
 }

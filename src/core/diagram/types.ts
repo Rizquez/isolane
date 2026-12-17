@@ -1,0 +1,94 @@
+import type { Cell, LogicalRectangle } from "@/core/geometry/types";
+
+export type GraphicResource = Readonly<{
+  id: string;
+  name: string;
+}>;
+
+export type ModelElement = Readonly<{
+  id: string;
+  name: string;
+  resourceId: string;
+}>;
+
+export type ElementPlacement = Readonly<{
+  id: string;
+  elementId: string;
+  cell: Cell;
+}>;
+
+export type VisualSurface = Readonly<{
+  id: string;
+  rectangle: LogicalRectangle;
+}>;
+
+export type DiagramView = Readonly<{
+  id: string;
+  name: string;
+  placements: readonly ElementPlacement[];
+  surfaces: readonly VisualSurface[];
+}>;
+
+export type DiagramDocument = Readonly<{
+  id: string;
+  resources: readonly GraphicResource[];
+  elements: readonly ModelElement[];
+  views: readonly DiagramView[];
+}>;
+
+export type DiagramIssue = Readonly<{
+  code:
+    | "INVALID_ID"
+    | "DUPLICATE_ID"
+    | "MISSING_REFERENCE"
+    | "INVALID_CELL"
+    | "INVALID_RECTANGLE";
+  path: string;
+}>;
+
+export type MovePlacementRequest = Readonly<{
+  viewId: string;
+  placementId: string;
+  cell: Cell;
+}>;
+
+export type MovePlacementResult =
+  | Readonly<{ status: "moved" | "unchanged"; document: DiagramDocument }>
+  | Readonly<{ status: "invalid-document"; issues: readonly DiagramIssue[] }>
+  | Readonly<{ status: "missing-view"; viewId: string }>
+  | Readonly<{
+      status: "missing-placement";
+      viewId: string;
+      placementId: string;
+    }>
+  | Readonly<{ status: "invalid-cell"; issues: readonly DiagramIssue[] }>;
+
+export type CreateElementPlacementRequest = Readonly<{
+  viewId: string;
+  resourceId: string;
+  elementId: string;
+  placementId: string;
+  cell: Cell;
+}>;
+
+export type CreateElementPlacementResult =
+  | Readonly<{ status: "created"; document: DiagramDocument }>
+  | Readonly<{ status: "invalid-document"; issues: readonly DiagramIssue[] }>
+  | Readonly<{ status: "missing-view"; viewId: string }>
+  | Readonly<{ status: "missing-resource"; resourceId: string }>
+  | Readonly<{ status: "invalid-request"; issues: readonly DiagramIssue[] }>;
+
+export type RemovePlacementRequest = Readonly<{
+  viewId: string;
+  placementId: string;
+}>;
+
+export type RemovePlacementResult =
+  | Readonly<{ status: "removed"; document: DiagramDocument }>
+  | Readonly<{ status: "invalid-document"; issues: readonly DiagramIssue[] }>
+  | Readonly<{ status: "missing-view"; viewId: string }>
+  | Readonly<{
+      status: "missing-placement";
+      viewId: string;
+      placementId: string;
+    }>;

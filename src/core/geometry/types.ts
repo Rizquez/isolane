@@ -20,3 +20,23 @@ export type Cell = Readonly<{
   x: number;
   y: number;
 }>;
+
+export type LogicalRectangle = Readonly<{
+  position: LogicalPoint;
+  width: number;
+  depth: number;
+}>;
+
+export type LogicalRectangleCorners = readonly [
+  LogicalPoint,
+  LogicalPoint,
+  LogicalPoint,
+  LogicalPoint,
+];
+
+export type ProjectedRectangleCorners = readonly [
+  ProjectedPoint,
+  ProjectedPoint,
+  ProjectedPoint,
+  ProjectedPoint,
+];
