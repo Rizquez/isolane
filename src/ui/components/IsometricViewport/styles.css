@@ -41,9 +41,8 @@
   pointer-events: none;
 }
 
-.isometric-viewport:focus-visible {
-  outline: 2px solid var(--color-selection-border);
-  outline-offset: -2px;
+.isometric-viewport:focus {
+  outline: none;
 }
 
 .isometric-viewport svg {
@@ -85,14 +84,6 @@
   stroke-width: 1.5;
 }
 
-.viewport-selection-frame {
-  fill: none;
-  stroke: var(--color-selection-border);
-  stroke-width: 2;
-  stroke-linejoin: round;
-  pointer-events: none;
-}
-
 .viewport-selection-status,
 .viewport-instructions {
   position: absolute;
@@ -104,14 +95,6 @@
   clip-path: inset(50%);
   white-space: nowrap;
   pointer-events: none;
-}
-
-.viewport-coordinate-label {
-  fill: var(--color-element-label);
-  font-size: 13px;
-  font-weight: 650;
-  text-anchor: middle;
-  dominant-baseline: central;
 }
 
 .viewport-support-face {

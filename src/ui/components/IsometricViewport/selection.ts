@@ -66,20 +66,6 @@ export function hasUsableSupportFaces(layout: FixedSupportLayout): boolean {
   );
 }
 
-export function getSupportOutline(
-  layout: FixedSupportLayout,
-): readonly ProjectedPoint[] {
-  // Exterior of the union; all six points reuse the existing shared vertices.
-  return [
-    layout.topFace[0],
-    layout.topFace[1],
-    layout.positiveXFace[2],
-    layout.positiveXFace[3],
-    layout.positiveYFace[3],
-    layout.topFace[3],
-  ];
-}
-
 function containsPoint(
   corners: readonly ProjectedPoint[],
   point: ProjectedPoint,

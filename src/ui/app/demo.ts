@@ -1,15 +1,11 @@
 import type { DiagramDocument } from "@/core/diagram/types";
+import { DOCUMENT_RESOURCES } from "@/ui/resources/catalog";
 
 export const DEMO_ACTIVE_VIEW_ID = "view-main";
 
 export const DEMO_DOCUMENT: DiagramDocument = {
   id: "demo-diagram",
-  resources: [
-    { id: "resource-server", name: "Server" },
-    { id: "resource-storage", name: "Storage" },
-    { id: "resource-switch", name: "Switch" },
-    { id: "resource-api", name: "API" },
-  ],
+  resources: DOCUMENT_RESOURCES,
   elements: [
     { id: "element-server", name: "Server", resourceId: "resource-server" },
     { id: "element-storage", name: "Storage", resourceId: "resource-storage" },
@@ -21,14 +17,14 @@ export const DEMO_DOCUMENT: DiagramDocument = {
     { id: "element-api", name: "API", resourceId: "resource-api" },
     {
       id: "element-server-secondary",
-      name: "Server secundario",
+      name: "Secondary server",
       resourceId: "resource-server",
     },
   ],
   views: [
     {
       id: "view-main",
-      name: "Principal",
+      name: "Main",
       placements: [
         {
           id: "placement-server-main",
@@ -64,7 +60,7 @@ export const DEMO_DOCUMENT: DiagramDocument = {
     },
     {
       id: "view-secondary",
-      name: "Comparación",
+      name: "Comparison",
       placements: [
         {
           id: "placement-server-secondary-view",

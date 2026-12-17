@@ -53,8 +53,6 @@ export type IsometricResourceLayout = Readonly<{
   y: number;
   width: number;
   height: number;
-  labelPosition: ProjectedPoint;
-  label: string;
 }>;
 
 export type ProjectedHitBounds = Readonly<{
@@ -81,8 +79,6 @@ export type FixedSupportLayout = Readonly<{
   positiveYFace: FixedSupportFaceCorners;
   positiveXFace: FixedSupportFaceCorners;
   iconTransform: string;
-  labelPosition: ProjectedPoint;
-  label: string;
 }>;
 
 export type PreparedGraphic =

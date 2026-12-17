@@ -84,19 +84,11 @@ export function getFixedSupportLayout(cell: Cell) {
   const b = iconCorners[1].y - iconCorners[0].y;
   const c = iconCorners[3].x - iconCorners[0].x;
   const d = iconCorners[3].y - iconCorners[0].y;
-  const labelPosition = logicalToProjected({
-    space: "logical",
-    x: cell.x + 0.5,
-    y: cell.y + 0.5,
-  });
-
   return {
     topFace,
     positiveYFace,
     positiveXFace,
     iconTransform: `matrix(${a} ${b} ${c} ${d} ${iconOrigin.x} ${iconOrigin.y})`,
-    labelPosition,
-    label: `(${cell.x},${cell.y})`,
   };
 }
 
@@ -104,7 +96,7 @@ export function getIsometricResourceLayout(
   graphic: IsometricResourceGraphic,
   cell: Cell,
 ): IsometricResourceLayout {
-  const labelPosition = logicalToProjected({
+  const cellCenter = logicalToProjected({
     space: "logical",
     x: cell.x + 0.5,
     y: cell.y + 0.5,
@@ -114,12 +106,10 @@ export function getIsometricResourceLayout(
 
   return {
     scale,
-    x: labelPosition.x - graphic.approximateAnchor.x * scale,
-    y: labelPosition.y - graphic.approximateAnchor.y * scale,
+    x: cellCenter.x - graphic.approximateAnchor.x * scale,
+    y: cellCenter.y - graphic.approximateAnchor.y * scale,
     width: graphic.originalWidth * scale,
     height: graphic.originalHeight * scale,
-    labelPosition,
-    label: `(${cell.x},${cell.y})`,
   };
 }
 
@@ -146,20 +136,14 @@ export function prepareGraphicAtCell(
   if (graphic.kind === "isometric") {
     const layout = getIsometricResourceLayout(graphic, cell);
     if (
-      ![
-        layout.scale,
-        layout.x,
-        layout.y,
-        layout.width,
-        layout.height,
-        layout.labelPosition.x,
-        layout.labelPosition.y,
-      ].every(Number.isFinite)
+      ![layout.scale, layout.x, layout.y, layout.width, layout.height].every(
+        Number.isFinite,
+      )
     )
       return {
         status: "invalid-graphics",
         code: "NON_FINITE_LAYOUT",
-        message: "La imagen produce coordenadas o dimensiones no finitas.",
+        message: "The image produces non-finite coordinates or dimensions.",
       };
     const hitBounds = getIsometricHitBounds(graphic, layout);
     if (!isUsableHitBounds(hitBounds))
@@ -167,7 +151,7 @@ export function prepareGraphicAtCell(
         status: "invalid-graphics",
         code: "INVALID_HIT_BOUNDS",
         message:
-          "El área de interacción proyectada debe ser finita y no degenerada.",
+          "The projected interaction bounds must be finite and non-degenerate.",
       };
     return {
       status: "ready",
@@ -185,22 +169,20 @@ export function prepareGraphicAtCell(
     ...[layout.topFace, layout.positiveXFace, layout.positiveYFace].flatMap(
       (face) => face.flatMap((point) => [point.x, point.y]),
     ),
-    layout.labelPosition.x,
-    layout.labelPosition.y,
     ...layout.iconTransform.slice(7, -1).split(" ").map(Number),
   ];
   if (!values.every(Number.isFinite))
     return {
       status: "invalid-graphics",
       code: "NON_FINITE_LAYOUT",
-      message: "El soporte produce resultados no finitos.",
+      message: "The support produces non-finite results.",
     };
   if (!hasUsableSupportFaces(layout))
     return {
       status: "invalid-graphics",
       code: "INVALID_HIT_BOUNDS",
       message:
-        "Las caras de interacción del soporte deben ser finitas y no degeneradas.",
+        "The support interaction faces must be finite and non-degenerate.",
     };
   return { status: "ready", graphic: { kind: "flat-icon", graphic, layout } };
 }
@@ -233,8 +215,8 @@ export function preparePlacementGraphic(
   const message =
     result.code === "NON_FINITE_LAYOUT"
       ? graphic.kind === "isometric"
-        ? `La representación de ${element.resourceId} produce coordenadas o dimensiones no finitas.`
-        : `El soporte de ${element.resourceId} produce resultados no finitos.`
+        ? `The representation of ${element.resourceId} produces non-finite coordinates or dimensions.`
+        : `The support for ${element.resourceId} produces non-finite results.`
       : result.message;
   return {
     status: "invalid-graphics",
@@ -300,7 +282,7 @@ export function prepareViewport(
         path: `${path}.elementId`,
         placementId: placement.id,
         resourceId: resource.id,
-        message: `El recurso ${resource.id} (${resource.name}) no tiene representación en el catálogo.`,
+        message: `Resource ${resource.id} (${resource.name}) has no representation in the catalog.`,
       });
       return [];
     }
@@ -319,7 +301,7 @@ export function prepareViewport(
         path: `graphicCatalog[${JSON.stringify(element.resourceId)}].${field}`,
         placementId: placement.id,
         resourceId: element.resourceId,
-        message: `Definición gráfica inválida: ${element.resourceId}, campo ${field}.`,
+        message: `Invalid graphic definition: ${element.resourceId}, field ${field}.`,
       });
     }
   }

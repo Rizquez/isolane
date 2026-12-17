@@ -1,15 +1,29 @@
 :root {
   --font-family-base: system-ui, sans-serif;
-  --color-background: #101820;
-  --color-grid-line: #34434e;
-  --color-surface-fill: #8b5cf6;
-  --color-surface-border: #a78bfa;
-  --color-element-fill: #3aafa5;
-  --color-element-border: #96eee0;
-  --color-cell-highlight: #f7c873;
-  --color-selection-fill: #38bdf8;
-  --color-selection-border: #7dd3fc;
-  --color-element-label: #082c2a;
+
+  --color-background: #0d1f2d;
+  --color-background-secondary: #1d2e3d;
+  --color-background-tertiary: #354656;
+
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #e0e0e0;
+
+  --color-primary: #0d6e6e;
+  --color-primary-hover: #4a9d9c;
+  --color-danger: #ff3d3d;
+
+  --color-grid-line: #354656;
+
+  --color-surface-fill: #0d6e6e;
+  --color-surface-border: #4a9d9c;
+
+  --color-element-fill: #4a9d9c;
+  --color-element-border: #afffff;
+
+  --color-cell-highlight: #ffe0c8;
+  --color-selection-fill: #4a9d9c;
+  --color-selection-border: #afffff;
+
   --color-support-top: #cdd9ee;
   --color-support-side-left: #b5c5dc;
   --color-support-side-right: #6885a9;
@@ -17,6 +31,7 @@
 
   font-family: var(--font-family-base);
   color-scheme: dark;
+  color: var(--color-text-primary);
   background: var(--color-background);
 }
 

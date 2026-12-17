@@ -26,3 +26,16 @@ export type GraphicCatalog = ReadonlyMap<
   string,
   IsometricResourceGraphic | FlatIconGraphic
 >;
+
+/** Catalog classification belongs to UI, independently of document grouping. */
+export type CatalogResource = Readonly<{
+  id: string;
+  name: string;
+  graphic: IsometricResourceGraphic | FlatIconGraphic;
+}>;
+
+export type GraphicCollection = Readonly<{
+  id: string;
+  name: string;
+  resources: readonly CatalogResource[];
+}>;

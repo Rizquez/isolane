@@ -3,7 +3,7 @@ import type { Cell } from "@/core/geometry/types";
 import { IsometricViewport } from "@/ui/components/IsometricViewport";
 import { ResourcePanel } from "@/ui/components/ResourcePanel";
 import { prepareInsertionPreview } from "@/ui/components/IsometricViewport/insertion";
-import { GRAPHIC_CATALOG } from "@/ui/resources/catalog";
+import { GRAPHIC_CATALOG, GRAPHIC_COLLECTIONS } from "@/ui/resources/catalog";
 import { DEMO_ACTIVE_VIEW_ID, DEMO_DOCUMENT } from "./demo";
 import { useEditorInteraction } from "./hooks/useEditorInteraction";
 import {
@@ -50,7 +50,7 @@ function App() {
         operationIssue: {
           code: "IDENTIFIERS_UNAVAILABLE",
           message:
-            "La incorporación requiere un contexto seguro con crypto.randomUUID disponible.",
+            "Adding resources requires a secure context with crypto.randomUUID available.",
         },
       }));
       return;
@@ -139,7 +139,7 @@ function App() {
   const issueText = issue
     ? "message" in issue
       ? issue.message
-      : `No se pudo completar la operación: ${issue.result.status}.${"issues" in issue.result ? " " + issue.result.issues.map((item) => item.code + ": " + item.path).join("; ") : ""}`
+      : `Could not complete the operation: ${issue.result.status}.${"issues" in issue.result ? " " + issue.result.issues.map((item) => item.code + ": " + item.path).join("; ") : ""}`
     : null;
   return (
     <main
@@ -151,8 +151,9 @@ function App() {
       onLostPointerCapture={onPointerCancel}
       onKeyDown={onKeyDown}
     >
-      <aside className="app-resources" aria-label="Recursos y acciones">
+      <aside className="app-resources" aria-label="Resources and actions">
         <ResourcePanel
+          collections={GRAPHIC_COLLECTIONS}
           resources={state.document.resources}
           catalog={GRAPHIC_CATALOG}
           activeResourceId={activeResourceId}
@@ -162,9 +163,9 @@ function App() {
         />
         {!creationAvailable && (
           <p className="app-operation-issue" role="status">
-            No se puede incorporar: crypto.randomUUID no está disponible o el
-            contexto no es seguro. Puedes navegar, seleccionar, mover y
-            eliminar.
+            Cannot add resources: crypto.randomUUID is unavailable or the
+            context is not secure. You can still navigate, select, move and
+            remove placements.
           </p>
         )}
         <button
@@ -173,7 +174,7 @@ function App() {
           disabled={!canRemove}
           onClick={requestRemoval}
         >
-          Eliminar colocación
+          Remove placement
         </button>
         {issueText && (
           <p className="app-operation-issue" role="alert">

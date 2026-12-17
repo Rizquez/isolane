@@ -51,20 +51,20 @@ export function prepareInsertionPreview(
     return {
       ...source,
       status: "invalid",
-      message: "El recurso no tiene representación gráfica.",
+      message: "The resource has no graphic representation.",
     };
   const fields = invalidGraphicFields(definition);
   if (fields.length)
     return {
       ...source,
       status: "invalid",
-      message: `Definición gráfica inválida: ${fields.join(", ")}.`,
+      message: `Invalid graphic definition: ${fields.join(", ")}.`,
     };
   if (!cell || !Number.isSafeInteger(cell.x) || !Number.isSafeInteger(cell.y))
     return {
       ...source,
       status: "invalid",
-      message: "La celda de destino no es válida.",
+      message: "The destination cell is invalid.",
     };
   let cellCorners: ProjectedRectangleCorners;
   try {

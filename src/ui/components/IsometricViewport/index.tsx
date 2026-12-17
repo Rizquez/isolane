@@ -1,10 +1,14 @@
 import { useId } from "react";
 import { TILE_HEIGHT, TILE_WIDTH } from "@/core/geometry/constants.ts";
-import { getSupportOutline } from "./selection";
+import type { Cell } from "@/core/geometry/types";
 import { interleaveInsertionPreview } from "./insertion";
 import type { IsometricViewportProps, PreparedGraphic } from "./types";
 import { serializeCameraTransform, serializeSvgPoints } from "./utils";
 import "./styles.css";
+
+function formatCellCoordinates(cell: Cell): string {
+  return `(${cell.x},${cell.y})`;
+}
 
 function renderResourceGraphic(entry: PreparedGraphic) {
   return entry.kind === "isometric" ? (
@@ -82,7 +86,7 @@ export function IsometricViewport({
       ref={containerRef}
       className={`isometric-viewport${isPanning ? " is-panning" : ""}${isMoving ? " is-moving" : ""}${insertionActive ? " is-inserting" : ""}${invalidDestination ? " has-invalid-destination" : ""}`}
       role="region"
-      aria-label="Espacio de trabajo isométrico"
+      aria-label="Isometric workspace"
       aria-describedby={instructionsId}
       tabIndex={0}
       onPointerDown={onPointerDown}
@@ -90,12 +94,11 @@ export function IsometricViewport({
       onPointerLeave={onPointerLeave}
     >
       <span id={instructionsId} className="viewport-instructions">
-        Pulsa un elemento para seleccionarlo o arrástralo para moverlo entre
-        celdas. Activa un recurso del panel y pulsa una celda, o arrástralo
-        desde el panel. Eliminar colocación, Delete o Backspace eliminan solo la
-        colocación seleccionada. Arrastra el fondo para desplazar la cámara y
-        usa la rueda para acercar o alejar. Escape cancela el movimiento y
-        limpia la selección.
+        Click an element to select it or drag it to move it between cells.
+        Activate a resource in the panel and click a cell, or drag it from the
+        panel. Remove placement, Delete or Backspace remove only the selected
+        placement. Drag the background to pan and use the wheel to zoom in or
+        out. Escape cancels movement and clears the selection.
       </span>
       <span
         className="viewport-selection-status"
@@ -104,21 +107,21 @@ export function IsometricViewport({
       >
         {insertionActive
           ? invalidDestination
-            ? "Destino de incorporación inválido."
-            : "Incorporación activa. Pulsa una celda o cancela con Escape."
+            ? "Invalid insertion destination."
+            : "Insertion mode active. Click a cell or cancel with Escape."
           : invalidDestination
-            ? "Destino inválido. El movimiento no se confirmará."
+            ? "Invalid destination. The move will not be confirmed."
             : isMoving && selectedPlacement
-              ? `Moviendo: ${selectedPlacement.element.name} a ${selectedPlacement.layout.label}.`
+              ? `Moving: ${selectedPlacement.element.name} to ${formatCellCoordinates(selectedPlacement.placement.cell)}.`
               : selectedPlacement
-                ? `Seleccionado: ${selectedPlacement.element.name} ${selectedPlacement.layout.label}. Colocación ${selectedPlacement.placement.id}.`
-                : "Sin selección."}
+                ? `Selected: ${selectedPlacement.element.name} ${formatCellCoordinates(selectedPlacement.placement.cell)}. Placement ${selectedPlacement.placement.id}.`
+                : "No selection."}
       </span>
       {preparation.status !== "ready" && (
         <div className="viewport-diagnostics" role="alert">
-          <p>No se puede representar la vista.</p>
+          <p>Cannot render the view.</p>
           {preparation.status === "missing-view" ? (
-            <p>Vista inexistente: {preparation.viewId}</p>
+            <p>View not found: {preparation.viewId}</p>
           ) : (
             <ul>
               {preparation.issues.map((issue) => (
@@ -133,7 +136,7 @@ export function IsometricViewport({
                   {"placementId" in issue && (
                     <>
                       {" "}
-                      — Colocación {issue.placementId}, recurso{" "}
+                      — Placement {issue.placementId}, resource{" "}
                       {issue.resourceId}.
                     </>
                   )}
@@ -214,49 +217,17 @@ export function IsometricViewport({
                 <g
                   key={JSON.stringify(["placement", entry.placement.id])}
                   role="img"
-                  aria-label={`${entry.element.name} ${entry.layout.label}`}
+                  aria-label={`${entry.element.name} ${formatCellCoordinates(entry.placement.cell)}`}
                   className={
                     entry.kind === "flat-icon"
                       ? "viewport-fixed-support"
                       : undefined
                   }
                 >
-                  <title>{`${entry.element.name} ${entry.layout.label}`}</title>
                   {renderResourceGraphic(entry)}
-                  {entry.placement.id === selectedPlacement?.placement.id &&
-                    (entry.kind === "isometric" ? (
-                      <rect
-                        className="viewport-selection-frame"
-                        x={entry.hitBounds.x}
-                        y={entry.hitBounds.y}
-                        width={entry.hitBounds.width}
-                        height={entry.hitBounds.height}
-                        vectorEffect="non-scaling-stroke"
-                        pointerEvents="none"
-                      />
-                    ) : (
-                      <polygon
-                        className="viewport-selection-frame"
-                        points={serializeSvgPoints(
-                          getSupportOutline(entry.layout),
-                        )}
-                        vectorEffect="non-scaling-stroke"
-                        pointerEvents="none"
-                      />
-                    ))}
                 </g>
               ),
             )}
-            {placements.map((entry) => (
-              <text
-                key={entry.placement.id}
-                className="viewport-coordinate-label"
-                x={entry.layout.labelPosition.x}
-                y={entry.layout.labelPosition.y}
-              >
-                {entry.layout.label}
-              </text>
-            ))}
           </g>
         </svg>
       )}

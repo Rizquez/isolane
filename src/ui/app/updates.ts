@@ -30,8 +30,8 @@ function rejectContext(state: AppState, stale = false): AppState {
     operationIssue: {
       code: stale ? "STALE_DOCUMENT" : "INVALID_CONTEXT",
       message: stale
-        ? "El documento cambió. Repite la operación sobre la vista actual."
-        : "La interacción ya no corresponde al recurso, vista o selección actuales.",
+        ? "The document has changed. Retry the operation in the current view."
+        : "The interaction no longer matches the current resource, view or selection.",
     },
   };
 }
