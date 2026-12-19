@@ -2,15 +2,15 @@ import {
   getCell,
   logicalToProjected,
   projectedToLogical,
-} from "@/core/geometry/domain.ts";
+} from '@/core/geometry/domain.ts';
 import type {
   Cell,
   LogicalPoint,
   ProjectedPoint,
   ScreenPoint,
-} from "@/core/geometry/types.ts";
-import { MAX_ZOOM, MIN_ZOOM } from "./constants.ts";
-import type { Camera, CameraTransform, ViewportSize } from "./types.ts";
+} from '@/core/geometry/types.ts';
+import { MAX_ZOOM, MIN_ZOOM } from './constants.ts';
+import type { Camera, CameraTransform, ViewportSize } from './types.ts';
 
 export function projectedToScreen(
   point: ProjectedPoint,
@@ -18,7 +18,7 @@ export function projectedToScreen(
   size: ViewportSize,
 ): ScreenPoint {
   return {
-    space: "screen",
+    space: 'screen',
     x: size.width / 2 + camera.offsetX + camera.zoom * point.x,
     y: size.height / 2 + camera.offsetY + camera.zoom * point.y,
   };
@@ -30,7 +30,7 @@ export function screenToProjected(
   size: ViewportSize,
 ): ProjectedPoint {
   return {
-    space: "projected",
+    space: 'projected',
     x: (point.x - size.width / 2 - camera.offsetX) / camera.zoom,
     y: (point.y - size.height / 2 - camera.offsetY) / camera.zoom,
   };

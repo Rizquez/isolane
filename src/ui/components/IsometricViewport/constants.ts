@@ -1,4 +1,4 @@
-import { TILE_WIDTH, UNIT_LENGTH } from "@/core/geometry/constants.ts";
+import { TILE_WIDTH, UNIT_LENGTH } from '@/core/geometry/constants.ts';
 export const ISOMETRIC_RESOURCE_TARGET_BASE_WIDTH = 0.7 * TILE_WIDTH;
 
 export const FIXED_SUPPORT_LOGICAL_SIZE = 0.7;

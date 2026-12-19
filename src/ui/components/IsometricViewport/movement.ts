@@ -1,14 +1,14 @@
-import { screenToProjected } from "@/core/camera/domain";
-import type { Camera, ViewportSize } from "@/core/camera/types";
+import { screenToProjected } from '@/core/camera/domain';
+import type { Camera, ViewportSize } from '@/core/camera/types';
 import {
   getProjectedCellCorners,
   projectedToLogical,
-} from "@/core/geometry/domain";
-import type { Cell, ScreenPoint } from "@/core/geometry/types";
-import type { MovementPreview, PreparedPlacement } from "./types";
-import { comparePlacementDepth, preparePlacementGraphic } from "./graphics";
+} from '@/core/geometry/domain';
+import type { Cell, ScreenPoint } from '@/core/geometry/types';
+import type { MovementPreview, PreparedPlacement } from './types';
+import { comparePlacementDepth, preparePlacementGraphic } from './graphics';
 
-/** 
+/**
  * Quantize displacement, never the cell below the image's upper pixels.
  * Exact half-cell ties go toward the positive axis; no boundary epsilon.
  */
@@ -22,7 +22,7 @@ export function getMoveDestination(
   const from = screenToProjected(start, camera, size);
   const to = screenToProjected(point, camera, size);
   const delta = projectedToLogical({
-    space: "projected",
+    space: 'projected',
     x: to.x - from.x,
     y: to.y - from.y,
   });
@@ -72,7 +72,7 @@ export function prepareMovementPreview(
     target.graphic,
     `placement[${JSON.stringify(target.placement.id)}]`,
   );
-  if (result.status !== "ready") return invalid;
+  if (result.status !== 'ready') return invalid;
   return {
     ...invalid,
     valid: true,

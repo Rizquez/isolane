@@ -1,23 +1,23 @@
-import { screenToLogical } from "@/core/camera/domain";
-import type { Camera, ViewportSize } from "@/core/camera/types";
-import { getCell, getProjectedCellCorners } from "@/core/geometry/domain";
+import { screenToLogical } from '@/core/camera/domain';
+import type { Camera, ViewportSize } from '@/core/camera/types';
+import { getCell, getProjectedCellCorners } from '@/core/geometry/domain';
 import type {
   Cell,
   ScreenPoint,
   ProjectedRectangleCorners,
-} from "@/core/geometry/types";
+} from '@/core/geometry/types';
 import type {
   IsometricResourceGraphic,
   FlatIconGraphic,
-} from "@/ui/resources/types";
-import { invalidGraphicFields } from "@/ui/resources/utils";
-import { isInsideViewport } from "./navigation";
+} from '@/ui/resources/types';
+import { invalidGraphicFields } from '@/ui/resources/utils';
+import { isInsideViewport } from './navigation';
 import type {
   InsertionDrawing,
   InsertionPreview,
   PreparedPlacement,
-} from "./types";
-import { compareCellDepth, prepareGraphicAtCell } from "./graphics";
+} from './types';
+import { compareCellDepth, prepareGraphicAtCell } from './graphics';
 
 export function getInsertionCell(
   point: ScreenPoint,
@@ -48,47 +48,47 @@ export function prepareInsertionPreview(
   if (!definition)
     return {
       ...source,
-      status: "invalid",
-      message: "The resource has no graphic representation.",
+      status: 'invalid',
+      message: 'The resource has no graphic representation.',
     };
   const fields = invalidGraphicFields(definition);
   if (fields.length)
     return {
       ...source,
-      status: "invalid",
-      message: `Invalid graphic definition: ${fields.join(", ")}.`,
+      status: 'invalid',
+      message: `Invalid graphic definition: ${fields.join(', ')}.`,
     };
   if (!cell || !Number.isSafeInteger(cell.x) || !Number.isSafeInteger(cell.y))
     return {
       ...source,
-      status: "invalid",
-      message: "The destination cell is invalid.",
+      status: 'invalid',
+      message: 'The destination cell is invalid.',
     };
   let cellCorners: ProjectedRectangleCorners;
   try {
     cellCorners = getProjectedCellCorners(cell);
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
-    return { ...source, status: "invalid", message: error.message };
+    return { ...source, status: 'invalid', message: error.message };
   }
   const result = prepareGraphicAtCell(definition, cell);
-  return result.status === "ready"
-    ? { ...source, cell, cellCorners, status: "ready", graphic: result.graphic }
-    : { ...source, status: "invalid", message: result.message };
+  return result.status === 'ready'
+    ? { ...source, cell, cellCorners, status: 'ready', graphic: result.graphic }
+    : { ...source, status: 'invalid', message: result.message };
 }
 
 export function interleaveInsertionPreview(
   placements: readonly PreparedPlacement[],
   preview: InsertionPreview | null,
 ): readonly (PreparedPlacement | InsertionDrawing)[] {
-  if (preview?.status !== "ready") return placements;
+  if (preview?.status !== 'ready') return placements;
   const index = placements.findIndex(
     (entry) => compareCellDepth(entry.placement.cell, preview.cell) > 0,
   );
   const insertionIndex = index < 0 ? placements.length : index;
   return [
     ...placements.slice(0, insertionIndex),
-    { kind: "insertion", preview },
+    { kind: 'insertion', preview },
     ...placements.slice(insertionIndex),
   ];
 }

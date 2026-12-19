@@ -1,5 +1,5 @@
-import { getRectangleCorners } from "@/core/geometry/domain";
-import type { Cell } from "@/core/geometry/types";
+import { getRectangleCorners } from '@/core/geometry/domain';
+import type { Cell } from '@/core/geometry/types';
 import type {
   DiagramDocument,
   DiagramIssue,
@@ -10,7 +10,7 @@ import type {
   RemovePlacementRequest,
   RemovePlacementResult,
   VisualSurface,
-} from "./types";
+} from './types';
 
 function isBlankId(id: string): boolean {
   return id.trim().length === 0;
@@ -23,11 +23,11 @@ function validateId(
   ids?: Set<string>,
 ): boolean {
   if (isBlankId(id)) {
-    issues.push({ code: "INVALID_ID", path });
+    issues.push({ code: 'INVALID_ID', path });
     return false;
   }
   if (ids?.has(id)) {
-    issues.push({ code: "DUPLICATE_ID", path });
+    issues.push({ code: 'DUPLICATE_ID', path });
   }
   ids?.add(id);
   return true;
@@ -40,7 +40,7 @@ function validateReference(
   issues: DiagramIssue[],
 ): void {
   if (validateId(id, path, issues) && !ids.has(id)) {
-    issues.push({ code: "MISSING_REFERENCE", path });
+    issues.push({ code: 'MISSING_REFERENCE', path });
   }
 }
 
@@ -55,15 +55,15 @@ function validateSurface(
     getRectangleCorners(surface.rectangle);
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
-    issues.push({ code: "INVALID_RECTANGLE", path: `${path}.rectangle` });
+    issues.push({ code: 'INVALID_RECTANGLE', path: `${path}.rectangle` });
   }
 }
 
 function validateCell(cell: Cell, path: string): DiagramIssue[] {
   const issues: DiagramIssue[] = [];
-  for (const axis of ["x", "y"] as const) {
+  for (const axis of ['x', 'y'] as const) {
     if (!Number.isSafeInteger(cell[axis]))
-      issues.push({ code: "INVALID_CELL", path: `${path}.${axis}` });
+      issues.push({ code: 'INVALID_CELL', path: `${path}.${axis}` });
   }
   return issues;
 }
@@ -76,11 +76,11 @@ function validateCreationRequest(
   const identities = [
     {
       id: request.elementId,
-      path: "$.elementId",
+      path: '$.elementId',
     },
     {
       id: request.placementId,
-      path: "$.placementId",
+      path: '$.placementId',
     },
   ];
   for (const { id, path } of identities) validateId(id, path, issues);
@@ -88,7 +88,7 @@ function validateCreationRequest(
     !isBlankId(request.elementId) &&
     document.elements.some((entry) => entry.id === request.elementId)
   )
-    issues.push({ code: "DUPLICATE_ID", path: "$.elementId" });
+    issues.push({ code: 'DUPLICATE_ID', path: '$.elementId' });
   if (
     !isBlankId(request.placementId) &&
     document.views.some((entry) =>
@@ -97,8 +97,8 @@ function validateCreationRequest(
       ),
     )
   )
-    issues.push({ code: "DUPLICATE_ID", path: "$.placementId" });
-  issues.push(...validateCell(request.cell, "$.cell"));
+    issues.push({ code: 'DUPLICATE_ID', path: '$.placementId' });
+  issues.push(...validateCell(request.cell, '$.cell'));
   return issues;
 }
 
@@ -112,7 +112,7 @@ export function validateDiagram(
   const placementIds = new Set<string>();
   const surfaceIds = new Set<string>();
 
-  validateId(document.id, "$.id", issues);
+  validateId(document.id, '$.id', issues);
   document.resources.forEach((resource, index) => {
     validateId(resource.id, `$.resources[${index}].id`, issues, resourceIds);
   });
@@ -149,9 +149,9 @@ export function validateDiagram(
   return issues;
 }
 
-/** 
- * Destination diagnostics use the requested placement's document path, 
- * $.views[viewIndex].placements[placementIndex].cell.x (or .y). Input 
+/**
+ * Destination diagnostics use the requested placement's document path,
+ * $.views[viewIndex].placements[placementIndex].cell.x (or .y). Input
  * document diagnostics retain validateDiagram's original paths.
  */
 export function movePlacement(
@@ -159,19 +159,19 @@ export function movePlacement(
   request: MovePlacementRequest,
 ): MovePlacementResult {
   const issues = validateDiagram(document);
-  if (issues.length > 0) return { status: "invalid-document", issues };
+  if (issues.length > 0) return { status: 'invalid-document', issues };
   const viewIndex = document.views.findIndex(
     (view) => view.id === request.viewId,
   );
   const view = document.views[viewIndex];
-  if (!view) return { status: "missing-view", viewId: request.viewId };
+  if (!view) return { status: 'missing-view', viewId: request.viewId };
   const placementIndex = view.placements.findIndex(
     (placement) => placement.id === request.placementId,
   );
   const placement = view.placements[placementIndex];
   if (!placement)
     return {
-      status: "missing-placement",
+      status: 'missing-placement',
       viewId: request.viewId,
       placementId: request.placementId,
     };
@@ -180,19 +180,19 @@ export function movePlacement(
     `$.views[${viewIndex}].placements[${placementIndex}].cell`,
   );
   if (cellIssues.length > 0)
-    return { status: "invalid-cell", issues: cellIssues };
+    return { status: 'invalid-cell', issues: cellIssues };
   if (
     placement.cell.x === request.cell.x &&
     placement.cell.y === request.cell.y
   )
-    return { status: "unchanged", document };
+    return { status: 'unchanged', document };
   const placements = view.placements.map((entry, index) =>
     index === placementIndex
       ? { ...placement, cell: { x: request.cell.x, y: request.cell.y } }
       : entry,
   );
   return {
-    status: "moved",
+    status: 'moved',
     document: {
       ...document,
       views: document.views.map((entry, index) =>
@@ -202,7 +202,7 @@ export function movePlacement(
   };
 }
 
-/** 
+/**
  * invalid-request paths are rooted in the request, not the document.
  * Document diagnostics retain validateDiagram's original paths.
  */
@@ -212,16 +212,16 @@ export function createElementPlacement(
 ): CreateElementPlacementResult {
   const documentIssues = validateDiagram(document);
   if (documentIssues.length)
-    return { status: "invalid-document", issues: documentIssues };
+    return { status: 'invalid-document', issues: documentIssues };
   const view = document.views.find((entry) => entry.id === request.viewId);
-  if (!view) return { status: "missing-view", viewId: request.viewId };
+  if (!view) return { status: 'missing-view', viewId: request.viewId };
   const resource = document.resources.find(
     (entry) => entry.id === request.resourceId,
   );
   if (!resource)
-    return { status: "missing-resource", resourceId: request.resourceId };
+    return { status: 'missing-resource', resourceId: request.resourceId };
   const issues = validateCreationRequest(document, request);
-  if (issues.length) return { status: "invalid-request", issues };
+  if (issues.length) return { status: 'invalid-request', issues };
   const element = {
     id: request.elementId,
     name: resource.name,
@@ -233,7 +233,7 @@ export function createElementPlacement(
     cell: { x: request.cell.x, y: request.cell.y },
   };
   return {
-    status: "created",
+    status: 'created',
     document: {
       ...document,
       elements: [...document.elements, element],
@@ -251,20 +251,20 @@ export function removePlacement(
   request: RemovePlacementRequest,
 ): RemovePlacementResult {
   const issues = validateDiagram(document);
-  if (issues.length) return { status: "invalid-document", issues };
+  if (issues.length) return { status: 'invalid-document', issues };
   const view = document.views.find((entry) => entry.id === request.viewId);
-  if (!view) return { status: "missing-view", viewId: request.viewId };
+  if (!view) return { status: 'missing-view', viewId: request.viewId };
   const placement = view.placements.find(
     (entry) => entry.id === request.placementId,
   );
   if (!placement)
     return {
-      status: "missing-placement",
+      status: 'missing-placement',
       viewId: request.viewId,
       placementId: request.placementId,
     };
   return {
-    status: "removed",
+    status: 'removed',
     document: {
       ...document,
       views: document.views.map((entry) =>

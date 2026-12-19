@@ -1,10 +1,10 @@
-import type { ViewportSize } from "@/core/camera/types";
-import type { ScreenPoint } from "@/core/geometry/types.ts";
+import type { ViewportSize } from '@/core/camera/types';
+import type { ScreenPoint } from '@/core/geometry/types.ts';
 import {
   WHEEL_DELTA_LINE,
   WHEEL_DELTA_PAGE,
   WHEEL_LINE_STEP,
-} from "./constants.ts";
+} from './constants.ts';
 
 export function clientToScreen(
   clientX: number,
@@ -13,7 +13,7 @@ export function clientToScreen(
   viewportTop: number,
 ): ScreenPoint {
   return {
-    space: "screen",
+    space: 'screen',
     x: clientX - viewportLeft,
     y: clientY - viewportTop,
   };

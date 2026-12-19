@@ -1,11 +1,12 @@
 export type IsometricResourceGraphic = Readonly<{
-  kind: "isometric";
+  kind: 'isometric';
   href: string;
   originalWidth: number;
   originalHeight: number;
   approximateBaseWidth: number;
   approximateAnchor: Readonly<{ x: number; y: number }>;
-  approximateHitBounds: Readonly<{ // Estimated interaction area, not an exact silhouette or a base footprint
+  approximateHitBounds: Readonly<{
+    // Estimated interaction area, not an exact silhouette or a base footprint
     x: number;
     y: number;
     width: number;
@@ -14,7 +15,7 @@ export type IsometricResourceGraphic = Readonly<{
 }>;
 
 export type FlatIconGraphic = Readonly<{
-  kind: "flat-icon";
+  kind: 'flat-icon';
   href: string;
   originalWidth: number; // Source metadata; the SVG's own viewBox supplies its intrinsic aspect ratio
   originalHeight: number;
@@ -25,8 +26,8 @@ export type GraphicCatalog = ReadonlyMap<
   IsometricResourceGraphic | FlatIconGraphic
 >;
 
-/** 
- * Catalog classification belongs to UI, independently of document grouping. 
+/**
+ * Catalog classification belongs to UI, independently of document grouping.
  */
 type CatalogResource = Readonly<{
   id: string;

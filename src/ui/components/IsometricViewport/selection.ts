@@ -1,8 +1,8 @@
-import { screenToProjected } from "@/core/camera/domain";
-import type { Camera, ViewportSize } from "@/core/camera/types";
-import type { ProjectedPoint, ScreenPoint } from "@/core/geometry/types";
-import type { IsometricResourceGraphic } from "@/ui/resources/types";
-import { HIT_BOUNDARY_TOLERANCE } from "./constants";
+import { screenToProjected } from '@/core/camera/domain';
+import type { Camera, ViewportSize } from '@/core/camera/types';
+import type { ProjectedPoint, ScreenPoint } from '@/core/geometry/types';
+import type { IsometricResourceGraphic } from '@/ui/resources/types';
+import { HIT_BOUNDARY_TOLERANCE } from './constants';
 import type {
   FixedSupportLayout,
   IsometricResourceLayout,
@@ -10,7 +10,7 @@ import type {
   ProjectedHitBounds,
   SelectionScope,
   ViewportPreparation,
-} from "./types";
+} from './types';
 
 export function getIsometricHitBounds(
   graphic: IsometricResourceGraphic,
@@ -95,7 +95,7 @@ export function hitTestPlacement(
   if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
   for (let index = placements.length - 1; index >= 0; index -= 1) {
     const entry = placements[index];
-    if (entry.kind === "isometric") {
+    if (entry.kind === 'isometric') {
       const bounds = entry.hitBounds;
       if (
         isUsableHitBounds(bounds) &&
@@ -138,7 +138,7 @@ export function resolveSelectedPlacement(
   preparation: ViewportPreparation,
   selectedPlacementId: string | null,
 ): PreparedPlacement | null {
-  return preparation.status === "ready" && selectedPlacementId !== null
+  return preparation.status === 'ready' && selectedPlacementId !== null
     ? (preparation.placements.find(
         (entry) => entry.placement.id === selectedPlacementId,
       ) ?? null)

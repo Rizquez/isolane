@@ -1,32 +1,32 @@
-import type { CameraTransform } from "@/core/camera/types.ts";
-import type { ElementPlacement, ModelElement } from "@/core/diagram/types";
+import type { CameraTransform } from '@/core/camera/types.ts';
+import type { ElementPlacement, ModelElement } from '@/core/diagram/types';
 import {
   getProjectedCellCorners,
   logicalToProjected,
-} from "@/core/geometry/domain.ts";
-import type { Cell, ProjectedPoint } from "@/core/geometry/types.ts";
+} from '@/core/geometry/domain.ts';
+import type { Cell, ProjectedPoint } from '@/core/geometry/types.ts';
 import type {
   FlatIconGraphic,
   IsometricResourceGraphic,
-} from "@/ui/resources/types";
+} from '@/ui/resources/types';
 import {
   FIXED_SUPPORT_ICON_LOGICAL_MARGIN,
   FIXED_SUPPORT_LOGICAL_SIZE,
   FIXED_SUPPORT_PROJECTED_HEIGHT,
   ISOMETRIC_RESOURCE_TARGET_BASE_WIDTH,
-} from "./constants.ts";
+} from './constants.ts';
 import type {
   FixedSupportFaceCorners,
   FixedSupportLayout,
   IsometricResourceLayout,
   PlacementPreparation,
   GraphicAtCellResult,
-} from "./types.ts";
+} from './types.ts';
 import {
   getIsometricHitBounds,
   hasUsableSupportFaces,
   isUsableHitBounds,
-} from "./selection";
+} from './selection';
 
 function elevateSupportPoint(point: ProjectedPoint): ProjectedPoint {
   return {
@@ -91,7 +91,7 @@ export function getIsometricResourceLayout(
   cell: Cell,
 ): IsometricResourceLayout {
   const cellCenter = logicalToProjected({
-    space: "logical",
+    space: 'logical',
     x: cell.x + 0.5,
     y: cell.y + 0.5,
   });
@@ -122,14 +122,14 @@ export function comparePlacementDepth(
   return depth || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }
 
-/** 
- * Renderer data only: no model or placement identities are fabricated. 
+/**
+ * Renderer data only: no model or placement identities are fabricated.
  */
 export function prepareGraphicAtCell(
   graphic: IsometricResourceGraphic | FlatIconGraphic,
   cell: Cell,
 ): GraphicAtCellResult {
-  if (graphic.kind === "isometric") {
+  if (graphic.kind === 'isometric') {
     const layout = getIsometricResourceLayout(graphic, cell);
     if (
       ![layout.scale, layout.x, layout.y, layout.width, layout.height].every(
@@ -137,21 +137,21 @@ export function prepareGraphicAtCell(
       )
     )
       return {
-        status: "invalid-graphics",
-        code: "NON_FINITE_LAYOUT",
-        message: "The image produces non-finite coordinates or dimensions.",
+        status: 'invalid-graphics',
+        code: 'NON_FINITE_LAYOUT',
+        message: 'The image produces non-finite coordinates or dimensions.',
       };
     const hitBounds = getIsometricHitBounds(graphic, layout);
     if (!isUsableHitBounds(hitBounds))
       return {
-        status: "invalid-graphics",
-        code: "INVALID_HIT_BOUNDS",
+        status: 'invalid-graphics',
+        code: 'INVALID_HIT_BOUNDS',
         message:
-          "The projected interaction bounds must be finite and non-degenerate.",
+          'The projected interaction bounds must be finite and non-degenerate.',
       };
     return {
-      status: "ready",
-      graphic: { kind: "isometric", graphic, layout, hitBounds },
+      status: 'ready',
+      graphic: { kind: 'isometric', graphic, layout, hitBounds },
     };
   }
   let geometry: ReturnType<typeof getFixedSupportGeometry>;
@@ -159,7 +159,7 @@ export function prepareGraphicAtCell(
     geometry = getFixedSupportGeometry(cell);
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
-    return { status: "geometry-error", message: error.message };
+    return { status: 'geometry-error', message: error.message };
   }
   const values = [
     ...[
@@ -171,23 +171,23 @@ export function prepareGraphicAtCell(
   ];
   if (!values.every(Number.isFinite))
     return {
-      status: "invalid-graphics",
-      code: "NON_FINITE_LAYOUT",
-      message: "The support produces non-finite results.",
+      status: 'invalid-graphics',
+      code: 'NON_FINITE_LAYOUT',
+      message: 'The support produces non-finite results.',
     };
   const layout = serializeFixedSupportLayout(geometry);
   if (!hasUsableSupportFaces(layout))
     return {
-      status: "invalid-graphics",
-      code: "INVALID_HIT_BOUNDS",
+      status: 'invalid-graphics',
+      code: 'INVALID_HIT_BOUNDS',
       message:
-        "The support interaction faces must be finite and non-degenerate.",
+        'The support interaction faces must be finite and non-degenerate.',
     };
-  return { status: "ready", graphic: { kind: "flat-icon", graphic, layout } };
+  return { status: 'ready', graphic: { kind: 'flat-icon', graphic, layout } };
 }
 
-/** 
- * Adds persistent identities and the original diagnostic paths to graphical data. 
+/**
+ * Adds persistent identities and the original diagnostic paths to graphical data.
  */
 export function preparePlacementGraphic(
   placement: ElementPlacement,
@@ -196,17 +196,17 @@ export function preparePlacementGraphic(
   path: string,
 ): PlacementPreparation {
   const result = prepareGraphicAtCell(graphic, placement.cell);
-  if (result.status === "ready")
+  if (result.status === 'ready')
     return {
-      status: "ready",
+      status: 'ready',
       entry: { ...result.graphic, placement, element },
     };
-  if (result.status === "geometry-error")
+  if (result.status === 'geometry-error')
     return {
-      status: "geometry-error",
+      status: 'geometry-error',
       issues: [
         {
-          code: "GEOMETRY_ERROR",
+          code: 'GEOMETRY_ERROR',
           path: `${path}.cell`,
           targetId: placement.id,
           message: result.message,
@@ -214,13 +214,13 @@ export function preparePlacementGraphic(
       ],
     };
   const message =
-    result.code === "NON_FINITE_LAYOUT"
-      ? graphic.kind === "isometric"
+    result.code === 'NON_FINITE_LAYOUT'
+      ? graphic.kind === 'isometric'
         ? `The representation of ${element.resourceId} produces non-finite coordinates or dimensions.`
         : `The support for ${element.resourceId} produces non-finite results.`
       : result.message;
   return {
-    status: "invalid-graphics",
+    status: 'invalid-graphics',
     issues: [
       {
         code: result.code,
@@ -234,7 +234,7 @@ export function preparePlacementGraphic(
 }
 
 export function serializeSvgPoints(points: readonly ProjectedPoint[]): string {
-  return points.map((point) => `${point.x},${point.y}`).join(" ");
+  return points.map((point) => `${point.x},${point.y}`).join(' ');
 }
 
 export function serializeCameraTransform(transform: CameraTransform): string {

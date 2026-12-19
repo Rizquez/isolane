@@ -1,17 +1,17 @@
-import { ISOFLOW_ICON_BASE_URL } from "../constants";
-import type { GraphicCollection } from "../types";
+import { ISOFLOW_ICON_BASE_URL } from '../constants';
+import type { GraphicCollection } from '../types';
 
 // Original viewBox dimensions and estimated calibrations are documented in
 // public/assets/isoflow/PROVENANCE.md. Keep the approved legacy values intact
 export const ISOFLOW_COLLECTION: GraphicCollection = {
-  id: "isoflow",
-  name: "Isoflow",
+  id: 'isoflow',
+  name: 'Isoflow',
   resources: [
     {
-      id: "isoflow:block",
-      name: "Block",
+      id: 'isoflow:block',
+      name: 'Block',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}block.svg`,
         originalWidth: 551.59998,
         originalHeight: 343.79999,
@@ -26,10 +26,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:cache",
-      name: "Cache",
+      id: 'isoflow:cache',
+      name: 'Cache',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}cache.svg`,
         originalWidth: 55.1,
         originalHeight: 57.3,
@@ -44,10 +44,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:cardterminal",
-      name: "Card terminal",
+      id: 'isoflow:cardterminal',
+      name: 'Card terminal',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}cardterminal.svg`,
         originalWidth: 522.1,
         originalHeight: 616,
@@ -62,10 +62,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:cloud",
-      name: "Cloud",
+      id: 'isoflow:cloud',
+      name: 'Cloud',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}cloud.svg`,
         originalWidth: 471.7,
         originalHeight: 508.4,
@@ -75,10 +75,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:cronjob",
-      name: "Cron job",
+      id: 'isoflow:cronjob',
+      name: 'Cron job',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}cronjob.svg`,
         originalWidth: 446.6,
         originalHeight: 470.7,
@@ -93,10 +93,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:cube",
-      name: "Cube",
+      id: 'isoflow:cube',
+      name: 'Cube',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}cube.svg`,
         originalWidth: 105.4,
         originalHeight: 93.9,
@@ -111,10 +111,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:desktop",
-      name: "Desktop",
+      id: 'isoflow:desktop',
+      name: 'Desktop',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}desktop.svg`,
         originalWidth: 573.5,
         originalHeight: 570.4,
@@ -124,10 +124,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:diamond",
-      name: "Diamond",
+      id: 'isoflow:diamond',
+      name: 'Diamond',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}diamond.svg`,
         originalWidth: 113.9,
         originalHeight: 105.8,
@@ -137,10 +137,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:dns",
-      name: "DNS",
+      id: 'isoflow:dns',
+      name: 'DNS',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}dns.svg`,
         originalWidth: 134,
         originalHeight: 122.4,
@@ -155,10 +155,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:document",
-      name: "Document",
+      id: 'isoflow:document',
+      name: 'Document',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}document.svg`,
         originalWidth: 451.20001,
         originalHeight: 541.70001,
@@ -173,10 +173,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:firewall",
-      name: "Firewall",
+      id: 'isoflow:firewall',
+      name: 'Firewall',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}firewall.svg`,
         originalWidth: 578.5,
         originalHeight: 549.3,
@@ -191,10 +191,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:function-module",
-      name: "Function module",
+      id: 'isoflow:function-module',
+      name: 'Function module',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}function-module.svg`,
         originalWidth: 183.1,
         originalHeight: 136.6,
@@ -209,10 +209,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:image",
-      name: "Image",
+      id: 'isoflow:image',
+      name: 'Image',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}image.svg`,
         originalWidth: 451.20001,
         originalHeight: 541.70001,
@@ -227,10 +227,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:laptop",
-      name: "Laptop",
+      id: 'isoflow:laptop',
+      name: 'Laptop',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}laptop.svg`,
         originalWidth: 541.1,
         originalHeight: 513.1,
@@ -245,10 +245,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:loadbalancer",
-      name: "Load balancer",
+      id: 'isoflow:loadbalancer',
+      name: 'Load balancer',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}loadbalancer.svg`,
         originalWidth: 634.4,
         originalHeight: 548.1,
@@ -263,10 +263,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:lock",
-      name: "Lock",
+      id: 'isoflow:lock',
+      name: 'Lock',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}lock.svg`,
         originalWidth: 203.9,
         originalHeight: 210,
@@ -281,10 +281,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:mail",
-      name: "Mail",
+      id: 'isoflow:mail',
+      name: 'Mail',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}mail.svg`,
         originalWidth: 790.4,
         originalHeight: 622.9,
@@ -299,10 +299,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:mailmultiple",
-      name: "Mail multiple",
+      id: 'isoflow:mailmultiple',
+      name: 'Mail multiple',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}mailmultiple.svg`,
         originalWidth: 790.4,
         originalHeight: 622.9,
@@ -317,10 +317,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:mobiledevice",
-      name: "Mobile device",
+      id: 'isoflow:mobiledevice',
+      name: 'Mobile device',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}mobiledevice.svg`,
         originalWidth: 824.7,
         originalHeight: 850.9,
@@ -335,10 +335,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:office",
-      name: "Office",
+      id: 'isoflow:office',
+      name: 'Office',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}office.svg`,
         originalWidth: 51.2,
         originalHeight: 75.6,
@@ -353,10 +353,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:package-module",
-      name: "Package module",
+      id: 'isoflow:package-module',
+      name: 'Package module',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}package-module.svg`,
         originalWidth: 201.10001,
         originalHeight: 200.8,
@@ -366,10 +366,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:paymentcard",
-      name: "Payment card",
+      id: 'isoflow:paymentcard',
+      name: 'Payment card',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}paymentcard.svg`,
         originalWidth: 659.70001,
         originalHeight: 441.5,
@@ -384,10 +384,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:plane",
-      name: "Plane",
+      id: 'isoflow:plane',
+      name: 'Plane',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}plane.svg`,
         originalWidth: 248.44,
         originalHeight: 254.73,
@@ -402,10 +402,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:printer",
-      name: "Printer",
+      id: 'isoflow:printer',
+      name: 'Printer',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}printer.svg`,
         originalWidth: 168.39999,
         originalHeight: 154.8,
@@ -420,10 +420,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:pyramid",
-      name: "Pyramid",
+      id: 'isoflow:pyramid',
+      name: 'Pyramid',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}pyramid.svg`,
         originalWidth: 552.5,
         originalHeight: 447.5,
@@ -433,10 +433,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:queue",
-      name: "Queue",
+      id: 'isoflow:queue',
+      name: 'Queue',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}queue.svg`,
         originalWidth: 77.3,
         originalHeight: 63,
@@ -446,10 +446,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:router",
-      name: "Router",
+      id: 'isoflow:router',
+      name: 'Router',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}router.svg`,
         originalWidth: 518,
         originalHeight: 477,
@@ -464,10 +464,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "resource-server",
-      name: "Server",
+      id: 'resource-server',
+      name: 'Server',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}server.svg`,
         originalWidth: 543.52399,
         originalHeight: 508.85101,
@@ -477,10 +477,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:speech",
-      name: "Speech",
+      id: 'isoflow:speech',
+      name: 'Speech',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}speech.svg`,
         originalWidth: 206.8,
         originalHeight: 210.60001,
@@ -495,10 +495,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:sphere",
-      name: "Sphere",
+      id: 'isoflow:sphere',
+      name: 'Sphere',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}sphere.svg`,
         originalWidth: 242.3,
         originalHeight: 192.2,
@@ -513,10 +513,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "resource-storage",
-      name: "Storage",
+      id: 'resource-storage',
+      name: 'Storage',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}storage.svg`,
         originalWidth: 567.11798,
         originalHeight: 554.586,
@@ -526,10 +526,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "resource-switch",
-      name: "Switch",
+      id: 'resource-switch',
+      name: 'Switch',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}switch-module.svg`,
         originalWidth: 701.40002,
         originalHeight: 477,
@@ -539,10 +539,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:tower",
-      name: "Tower",
+      id: 'isoflow:tower',
+      name: 'Tower',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}tower.svg`,
         originalWidth: 260.39999,
         originalHeight: 517.70001,
@@ -557,10 +557,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:truck-2",
-      name: "Truck 2",
+      id: 'isoflow:truck-2',
+      name: 'Truck 2',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}truck-2.svg`,
         originalWidth: 243.55,
         originalHeight: 218.14,
@@ -575,10 +575,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:truck",
-      name: "Truck",
+      id: 'isoflow:truck',
+      name: 'Truck',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}truck.svg`,
         originalWidth: 240.81,
         originalHeight: 260.55,
@@ -588,10 +588,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:user",
-      name: "User",
+      id: 'isoflow:user',
+      name: 'User',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}user.svg`,
         originalWidth: 676.88898,
         originalHeight: 638.62799,
@@ -606,10 +606,10 @@ export const ISOFLOW_COLLECTION: GraphicCollection = {
       },
     },
     {
-      id: "isoflow:vm",
-      name: "VM",
+      id: 'isoflow:vm',
+      name: 'VM',
       graphic: {
-        kind: "isometric",
+        kind: 'isometric',
         href: `${ISOFLOW_ICON_BASE_URL}vm.svg`,
         originalWidth: 91.6,
         originalHeight: 84.4,

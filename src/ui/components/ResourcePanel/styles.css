@@ -31,11 +31,11 @@
   display: none;
 }
 .resource-panel-collection summary::before {
-  content: "▸";
+  content: '▸';
   width: 0.65rem;
 }
 .resource-panel-collection[open] summary::before {
-  content: "▾";
+  content: '▾';
 }
 .resource-panel-collection summary small {
   margin-left: auto;
@@ -81,7 +81,7 @@
 .resource-panel-button small {
   grid-column: 1 / -1;
 }
-.resource-panel-button[aria-pressed="true"] {
+.resource-panel-button[aria-pressed='true'] {
   border-color: var(--color-selection-border);
   background: color-mix(
     in srgb,

@@ -1,20 +1,20 @@
-import type { ViewportSize } from "@/core/camera/types";
-import type { DiagramDocument } from "@/core/diagram/types";
-import { getProjectedCellCorners } from "@/core/geometry/domain";
-import { isGestureContextCurrent } from "@/ui/components/IsometricViewport/gestures";
+import type { ViewportSize } from '@/core/camera/types';
+import type { DiagramDocument } from '@/core/diagram/types';
+import { getProjectedCellCorners } from '@/core/geometry/domain';
+import { isGestureContextCurrent } from '@/ui/components/IsometricViewport/gestures';
 import type {
   MovementPreview,
   ViewportPreparation,
-} from "@/ui/components/IsometricViewport/types";
-import type { GraphicCatalog } from "@/ui/resources/types";
-import { invalidGraphicFields } from "@/ui/resources/utils";
-import type { AppState, EditorGesture } from "./types";
-import { isCreationContextCurrent } from "./updates";
+} from '@/ui/components/IsometricViewport/types';
+import type { GraphicCatalog } from '@/ui/resources/types';
+import { invalidGraphicFields } from '@/ui/resources/utils';
+import type { AppState, EditorGesture } from './types';
+import { isCreationContextCurrent } from './updates';
 
 export function getGesturePointerId(
   gesture: EditorGesture | null,
 ): number | undefined {
-  return gesture?.kind === "scene"
+  return gesture?.kind === 'scene'
     ? gesture.scene.pointerId
     : gesture?.pointerId;
 }
@@ -29,7 +29,7 @@ export function isResourceUsable(
   const graphic = graphicCatalog.get(id);
   return (
     creationAvailable &&
-    preparation.status === "ready" &&
+    preparation.status === 'ready' &&
     document.resources.some((resource) => resource.id === id) &&
     graphic !== undefined &&
     invalidGraphicFields(graphic).length === 0
@@ -44,7 +44,7 @@ export function isEditorGestureCurrent(
   preparation: ViewportPreparation,
   size: ViewportSize,
 ): boolean {
-  if (gesture.kind === "scene")
+  if (gesture.kind === 'scene')
     return (
       isGestureContextCurrent(
         gesture.scene,
@@ -84,7 +84,7 @@ export function canRemovePlacement(
   return (
     !gesture &&
     activeResourceId === null &&
-    preparation.status === "ready" &&
+    preparation.status === 'ready' &&
     !!selectedPlacementId &&
     preparation.placements.some(
       (entry) => entry.placement.id === selectedPlacementId,
@@ -98,7 +98,7 @@ export function getPlacementPresentation(
   selectedPlacementId: string | null,
 ) {
   const placements =
-    preparation.status === "ready"
+    preparation.status === 'ready'
       ? movement?.source === preparation.placements
         ? movement.placements
         : preparation.placements

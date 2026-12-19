@@ -1,11 +1,11 @@
-import type { ViewportSize } from "@/core/camera/types";
+import type { ViewportSize } from '@/core/camera/types';
 import type {
   DiagramDocument,
   MovePlacementRequest,
-} from "@/core/diagram/types";
-import type { ScreenPoint } from "@/core/geometry/types";
-import { PAN_THRESHOLD } from "./constants";
-import { isInsideViewport } from "./navigation";
+} from '@/core/diagram/types';
+import type { ScreenPoint } from '@/core/geometry/types';
+import { PAN_THRESHOLD } from './constants';
+import { isInsideViewport } from './navigation';
 import type {
   ClientPosition,
   InsertionPreview,
@@ -13,7 +13,7 @@ import type {
   ResourceClickToken,
   ViewportGesture,
   ViewportPreparation,
-} from "./types";
+} from './types';
 
 function hasReachedDragThreshold(deltaX: number, deltaY: number): boolean {
   return Math.hypot(deltaX, deltaY) >= PAN_THRESHOLD;
@@ -74,7 +74,7 @@ export function advanceViewportGesture(
   gesture: ViewportGesture,
   position: ClientPosition,
 ): Readonly<{ gesture: ViewportGesture; deltaX: number; deltaY: number }> {
-  if (gesture.kind === "move")
+  if (gesture.kind === 'move')
     return {
       gesture: { ...gesture, previous: position },
       deltaX: 0,
@@ -86,7 +86,7 @@ export function advanceViewportGesture(
       pointerId: gesture.pointerId,
       start: gesture.start,
       previous: gesture.previous,
-      isPanning: gesture.kind === "pan",
+      isPanning: gesture.kind === 'pan',
     },
     position,
   );
@@ -96,11 +96,11 @@ export function advanceViewportGesture(
       deltaX: 0,
       deltaY: 0,
     };
-  if (gesture.kind === "pending" && gesture.target)
+  if (gesture.kind === 'pending' && gesture.target)
     return {
       gesture: {
         ...gesture,
-        kind: "move",
+        kind: 'move',
         previous: position,
         target: gesture.target,
         preview: null,
@@ -109,13 +109,13 @@ export function advanceViewportGesture(
       deltaY: 0,
     };
   return {
-    gesture: { ...gesture, kind: "pan", target: null, previous: position },
+    gesture: { ...gesture, kind: 'pan', target: null, previous: position },
     deltaX: step.deltaX,
     deltaY: step.deltaY,
   };
 }
 
-/** 
+/**
  * Consumed by the hook before releasing capture or calling the parent.
  * Passing the consumed (null) gesture cannot produce another request.
  */
@@ -129,7 +129,7 @@ export function finishViewportGesture(
 }> {
   if (!gesture || !isInsideViewport(point, gesture.size))
     return { gesture: null, selectionId: undefined, request: null };
-  if (gesture.kind === "pending") {
+  if (gesture.kind === 'pending') {
     const click = getGestureClickPoint(
       {
         pointerId: gesture.pointerId,
@@ -146,10 +146,10 @@ export function finishViewportGesture(
       request: null,
     };
   }
-  const preview = gesture.kind === "move" ? gesture.preview : null;
+  const preview = gesture.kind === 'move' ? gesture.preview : null;
   const cell = preview?.valid ? preview.cell : null;
   const request =
-    gesture.kind === "move" &&
+    gesture.kind === 'move' &&
     cell &&
     (cell.x !== gesture.target.placement.cell.x ||
       cell.y !== gesture.target.placement.cell.y)
@@ -176,7 +176,7 @@ export function advanceResourceDrag(
   );
 }
 
-/** 
+/**
  * A consumed attempt cannot yield another intent. The coordinator consumes its
  * capture/gesture before notifying App, just as this pure result consumes attempt.
  */
@@ -188,7 +188,7 @@ export function finishInsertionAttempt(
   const intent =
     attempt &&
     eligible &&
-    preview?.status === "ready" &&
+    preview?.status === 'ready' &&
     preview.resourceId === attempt.resourceId
       ? {
           resourceId: attempt.resourceId,
@@ -198,7 +198,7 @@ export function finishInsertionAttempt(
   return { attempt: null, intent };
 }
 
-/** 
+/**
  * Only the click belonging to the consumed pointer gesture is suppressed.
  * Keyboard/assistive clicks are not blocked by a leftover pointer token.
  */

@@ -1,30 +1,30 @@
-import { validateDiagram } from "@/core/diagram/domain";
+import { validateDiagram } from '@/core/diagram/domain';
 import type {
   DiagramDocument,
   DiagramIssue,
   DiagramView,
   ElementPlacement,
   ModelElement,
-} from "@/core/diagram/types";
-import { getProjectedRectangleCorners } from "@/core/geometry/domain.ts";
-import type { ProjectedRectangleCorners } from "@/core/geometry/types.ts";
+} from '@/core/diagram/types';
+import { getProjectedRectangleCorners } from '@/core/geometry/domain.ts';
+import type { ProjectedRectangleCorners } from '@/core/geometry/types.ts';
 import type {
   FlatIconGraphic,
   GraphicCatalog,
   IsometricResourceGraphic,
-} from "@/ui/resources/types";
-import { invalidGraphicFields } from "@/ui/resources/utils";
+} from '@/ui/resources/types';
+import { invalidGraphicFields } from '@/ui/resources/utils';
 import {
   comparePlacementDepth,
   preparePlacementGraphic,
   serializeSvgPoints,
-} from "./graphics";
+} from './graphics';
 import type {
   PreparedPlacement,
   PreparedSurface,
   ViewportGraphicIssue,
   ViewportPreparation,
-} from "./types.ts";
+} from './types.ts';
 
 type PlacementCandidate = Readonly<{
   placement: ElementPlacement;
@@ -57,7 +57,7 @@ function resolvePlacementCandidates(
       const element = elements.get(placement.elementId);
       if (!element) {
         referenceIssues.push({
-          code: "MISSING_REFERENCE",
+          code: 'MISSING_REFERENCE',
           path: `${path}.elementId`,
         });
         return [];
@@ -66,7 +66,7 @@ function resolvePlacementCandidates(
       if (!resource) {
         const elementIndex = document.elements.indexOf(element);
         referenceIssues.push({
-          code: "MISSING_REFERENCE",
+          code: 'MISSING_REFERENCE',
           path: `$.elements[${elementIndex}].resourceId`,
         });
         return [];
@@ -74,7 +74,7 @@ function resolvePlacementCandidates(
       const graphic = graphicCatalog.get(resource.id);
       if (!graphic) {
         missingGraphics.push({
-          code: "MISSING_GRAPHIC",
+          code: 'MISSING_GRAPHIC',
           path: `${path}.elementId`,
           placementId: placement.id,
           resourceId: resource.id,
@@ -95,7 +95,7 @@ function getGraphicIssues(
   for (const { placement, element, graphic } of candidates) {
     for (const field of new Set(invalidGraphicFields(graphic))) {
       invalidGraphics.push({
-        code: "INVALID_GRAPHIC",
+        code: 'INVALID_GRAPHIC',
         path: `graphicCatalog[${JSON.stringify(element.resourceId)}].${field}`,
         placementId: placement.id,
         resourceId: element.resourceId,
@@ -110,8 +110,8 @@ function prepareSurfaces(
   view: DiagramView,
   viewIndex: number,
 ):
-  | Readonly<{ status: "ready"; surfaces: readonly PreparedSurface[] }>
-  | Extract<ViewportPreparation, { status: "geometry-error" }> {
+  | Readonly<{ status: 'ready'; surfaces: readonly PreparedSurface[] }>
+  | Extract<ViewportPreparation, { status: 'geometry-error' }> {
   const surfaces: PreparedSurface[] = [];
   for (const [index, surface] of view.surfaces.entries()) {
     let corners: ProjectedRectangleCorners;
@@ -120,10 +120,10 @@ function prepareSurfaces(
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
       return {
-        status: "geometry-error",
+        status: 'geometry-error',
         issues: [
           {
-            code: "GEOMETRY_ERROR",
+            code: 'GEOMETRY_ERROR',
             path: `$.views[${viewIndex}].surfaces[${index}].rectangle`,
             targetId: surface.id,
             message: error.message,
@@ -133,11 +133,11 @@ function prepareSurfaces(
     }
     surfaces.push({ surface, points: serializeSvgPoints(corners) });
   }
-  return { status: "ready", surfaces };
+  return { status: 'ready', surfaces };
 }
 
-/** 
- * Pure UI preparation for typed, immutable inputs. No SVG files are fetched here. 
+/**
+ * Pure UI preparation for typed, immutable inputs. No SVG files are fetched here.
  */
 export function prepareViewport(
   document: DiagramDocument,
@@ -146,37 +146,37 @@ export function prepareViewport(
 ): ViewportPreparation {
   const documentIssues = validateDiagram(document);
   if (documentIssues.length > 0)
-    return { status: "invalid-document", issues: documentIssues };
+    return { status: 'invalid-document', issues: documentIssues };
 
   const viewIndex = document.views.findIndex(
     (view) => view.id === activeViewId,
   );
   const view = document.views[viewIndex];
-  if (!view) return { status: "missing-view", viewId: activeViewId };
+  if (!view) return { status: 'missing-view', viewId: activeViewId };
 
   const { candidates, referenceIssues, missingGraphics } =
     resolvePlacementCandidates(document, view, viewIndex, graphicCatalog);
   if (referenceIssues.length > 0)
-    return { status: "invalid-document", issues: referenceIssues };
+    return { status: 'invalid-document', issues: referenceIssues };
   if (missingGraphics.length > 0)
-    return { status: "unavailable-graphics", issues: missingGraphics };
+    return { status: 'unavailable-graphics', issues: missingGraphics };
 
   const invalidGraphics = getGraphicIssues(candidates);
   if (invalidGraphics.length > 0)
-    return { status: "invalid-graphics", issues: invalidGraphics };
+    return { status: 'invalid-graphics', issues: invalidGraphics };
 
   const placements: PreparedPlacement[] = [];
   for (const { placement, element, graphic, path } of candidates) {
     const result = preparePlacementGraphic(placement, element, graphic, path);
-    if (result.status !== "ready") return result;
+    if (result.status !== 'ready') return result;
     placements.push(result.entry);
   }
 
   const surfaces = prepareSurfaces(view, viewIndex);
-  if (surfaces.status !== "ready") return surfaces;
+  if (surfaces.status !== 'ready') return surfaces;
 
   return {
-    status: "ready",
+    status: 'ready',
     placements: [...placements].sort((a, b) =>
       comparePlacementDepth(a.placement, b.placement),
     ),

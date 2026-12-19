@@ -1,9 +1,9 @@
-import { useId } from "react";
-import type { PointerEvent, MouseEvent } from "react";
-import type { GraphicResource } from "@/core/diagram/types";
-import type { GraphicCatalog, GraphicCollection } from "@/ui/resources/types";
-import { invalidGraphicFields } from "@/ui/resources/utils";
-import "./styles.css";
+import { useId } from 'react';
+import type { PointerEvent, MouseEvent } from 'react';
+import type { GraphicResource } from '@/core/diagram/types';
+import type { GraphicCatalog, GraphicCollection } from '@/ui/resources/types';
+import { invalidGraphicFields } from '@/ui/resources/utils';
+import './styles.css';
 
 type ResourcePanelProps = Readonly<{
   collections: readonly GraphicCollection[];
@@ -45,7 +45,7 @@ export function ResourcePanel({
           })
           .sort(
             (a, b) =>
-              a.name.localeCompare(b.name, "en") ||
+              a.name.localeCompare(b.name, 'en') ||
               (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
           );
         if (entries.length === 0) return null;
@@ -60,9 +60,9 @@ export function ResourcePanel({
                 const graphic = catalog.get(resource.id);
                 const invalid = graphic ? invalidGraphicFields(graphic) : [];
                 const reason = !graphic
-                  ? "No graphic representation"
+                  ? 'No graphic representation'
                   : invalid.length
-                    ? "Invalid graphic definition"
+                    ? 'Invalid graphic definition'
                     : null;
                 return (
                   <button
@@ -82,7 +82,7 @@ export function ResourcePanel({
                     {graphic && !reason && (
                       <img src={graphic.href} alt="" draggable={false} />
                     )}
-                    <span>{resource.name || "Unnamed resource"}</span>
+                    <span>{resource.name || 'Unnamed resource'}</span>
                     {reason && <small>{reason}</small>}
                   </button>
                 );

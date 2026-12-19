@@ -1,17 +1,17 @@
 export type LogicalPoint = Readonly<{
-  space: "logical";
+  space: 'logical';
   x: number;
   y: number;
 }>;
 
 export type ProjectedPoint = Readonly<{
-  space: "projected";
+  space: 'projected';
   x: number;
   y: number;
 }>;
 
 export type ScreenPoint = Readonly<{
-  space: "screen";
+  space: 'screen';
   x: number;
   y: number;
 }>;
