@@ -1,4 +1,4 @@
-import { PROJECTION_X, PROJECTION_Y } from "./constants.ts";
+import { PROJECTION_X, PROJECTION_Y } from './constants.ts';
 import type {
   Cell,
   LogicalPoint,
@@ -6,11 +6,11 @@ import type {
   LogicalRectangleCorners,
   ProjectedPoint,
   ProjectedRectangleCorners,
-} from "./types.ts";
+} from './types.ts';
 
 export function logicalToProjected(point: LogicalPoint): ProjectedPoint {
   return {
-    space: "projected",
+    space: 'projected',
     x: PROJECTION_X * (point.x - point.y),
     y: PROJECTION_Y * (point.x + point.y),
   };
@@ -18,7 +18,7 @@ export function logicalToProjected(point: LogicalPoint): ProjectedPoint {
 
 export function projectedToLogical(point: ProjectedPoint): LogicalPoint {
   return {
-    space: "logical",
+    space: 'logical',
     x: (point.x / PROJECTION_X + point.y / PROJECTION_Y) / 2,
     y: (point.y / PROJECTION_Y - point.x / PROJECTION_X) / 2,
   };
@@ -43,7 +43,7 @@ export function getRectangleCorners(
     inset >= Math.min(width, depth) / 2
   ) {
     throw new RangeError(
-      "Rectangle position, dimensions and inset must be finite; dimensions must be positive and inset smaller than half the shortest side.",
+      'Rectangle position, dimensions and inset must be finite; dimensions must be positive and inset smaller than half the shortest side.',
     );
   }
 
@@ -57,28 +57,28 @@ export function getRectangleCorners(
     minY >= maxY
   ) {
     throw new RangeError(
-      "Rectangle corners must be finite and non-degenerate.",
+      'Rectangle corners must be finite and non-degenerate.',
     );
   }
 
   return [
     {
-      space: "logical",
+      space: 'logical',
       x: minX,
       y: minY,
     },
     {
-      space: "logical",
+      space: 'logical',
       x: maxX,
       y: minY,
     },
     {
-      space: "logical",
+      space: 'logical',
       x: maxX,
       y: maxY,
     },
     {
-      space: "logical",
+      space: 'logical',
       x: minX,
       y: maxY,
     },
@@ -99,7 +99,7 @@ function projectRectangleCorners(
       (point) => !Number.isFinite(point.x) || !Number.isFinite(point.y),
     )
   ) {
-    throw new RangeError("Projected rectangle corners must be finite.");
+    throw new RangeError('Projected rectangle corners must be finite.');
   }
   return projected;
 }
@@ -114,7 +114,7 @@ export function getProjectedRectangleCorners(
 export function getCellCorners(cell: Cell, inset = 0): LogicalRectangleCorners {
   return getRectangleCorners(
     {
-      position: { space: "logical", x: cell.x, y: cell.y },
+      position: { space: 'logical', x: cell.x, y: cell.y },
       width: 1,
       depth: 1,
     },

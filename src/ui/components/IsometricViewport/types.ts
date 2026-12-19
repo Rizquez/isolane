@@ -1,28 +1,28 @@
-import type { RefObject, PointerEvent } from "react";
+import type { RefObject, PointerEvent } from 'react';
 import type {
   DiagramDocument,
   DiagramIssue,
   ElementPlacement,
   ModelElement,
   VisualSurface,
-} from "@/core/diagram/types";
+} from '@/core/diagram/types';
 import type {
   Cell,
   ProjectedPoint,
   ProjectedRectangleCorners,
   ScreenPoint,
-} from "@/core/geometry/types.ts";
+} from '@/core/geometry/types.ts';
 import type {
   Camera,
   CameraTransform,
   ViewportSize,
-} from "@/core/camera/types";
+} from '@/core/camera/types';
 import type {
   FlatIconGraphic,
   IsometricResourceGraphic,
-} from "@/ui/resources/types";
+} from '@/ui/resources/types';
 
-export type ViewportNavigation = Readonly<{
+type ViewportNavigation = Readonly<{
   containerRef: RefObject<HTMLDivElement | null>;
   camera: Camera;
   size: ViewportSize;
@@ -83,13 +83,13 @@ export type FixedSupportLayout = Readonly<{
 
 export type PreparedGraphic =
   | Readonly<{
-      kind: "isometric";
+      kind: 'isometric';
       graphic: IsometricResourceGraphic;
       layout: IsometricResourceLayout;
       hitBounds: ProjectedHitBounds;
     }>
   | Readonly<{
-      kind: "flat-icon";
+      kind: 'flat-icon';
       graphic: FlatIconGraphic;
       layout: FixedSupportLayout;
     }>;
@@ -107,18 +107,18 @@ export type PreparedSurface = Readonly<{
 
 export type ViewportGraphicIssue = Readonly<{
   code:
-    | "MISSING_GRAPHIC"
-    | "INVALID_GRAPHIC"
-    | "NON_FINITE_LAYOUT"
-    | "INVALID_HIT_BOUNDS";
+    | 'MISSING_GRAPHIC'
+    | 'INVALID_GRAPHIC'
+    | 'NON_FINITE_LAYOUT'
+    | 'INVALID_HIT_BOUNDS';
   path: string;
   placementId: string;
   resourceId: string;
   message: string;
 }>;
 
-export type ViewportGeometryIssue = Readonly<{
-  code: "GEOMETRY_ERROR";
+type ViewportGeometryIssue = Readonly<{
+  code: 'GEOMETRY_ERROR';
   path: string;
   targetId: string;
   message: string;
@@ -126,18 +126,18 @@ export type ViewportGeometryIssue = Readonly<{
 
 export type ViewportPreparation =
   | Readonly<{
-      status: "ready";
+      status: 'ready';
       placements: readonly PreparedPlacement[];
       surfaces: readonly PreparedSurface[];
     }>
-  | Readonly<{ status: "invalid-document"; issues: readonly DiagramIssue[] }>
-  | Readonly<{ status: "missing-view"; viewId: string }>
+  | Readonly<{ status: 'invalid-document'; issues: readonly DiagramIssue[] }>
+  | Readonly<{ status: 'missing-view'; viewId: string }>
   | Readonly<{
-      status: "unavailable-graphics" | "invalid-graphics";
+      status: 'unavailable-graphics' | 'invalid-graphics';
       issues: readonly ViewportGraphicIssue[];
     }>
   | Readonly<{
-      status: "geometry-error";
+      status: 'geometry-error';
       issues: readonly ViewportGeometryIssue[];
     }>;
 
@@ -151,17 +151,22 @@ export type PanGesture = Readonly<{
   start: ClientPosition;
   previous: ClientPosition;
   isPanning: boolean;
-  clickCancelled: boolean;
+}>;
+
+export type ResourceClickToken = Readonly<{
+  resourceId: string;
+  pointerId: number;
+  allow: boolean;
 }>;
 
 export type PlacementPreparation =
-  | Readonly<{ status: "ready"; entry: PreparedPlacement }>
+  | Readonly<{ status: 'ready'; entry: PreparedPlacement }>
   | Readonly<{
-      status: "invalid-graphics";
+      status: 'invalid-graphics';
       issues: readonly ViewportGraphicIssue[];
     }>
   | Readonly<{
-      status: "geometry-error";
+      status: 'geometry-error';
       issues: readonly ViewportGeometryIssue[];
     }>;
 
@@ -187,23 +192,23 @@ type GestureOrigin = Readonly<{
 
 export type ViewportGesture = GestureOrigin &
   (
-    | Readonly<{ kind: "pending"; target: PreparedPlacement | null }>
-    | Readonly<{ kind: "pan"; target: null }>
+    | Readonly<{ kind: 'pending'; target: PreparedPlacement | null }>
+    | Readonly<{ kind: 'pan'; target: null }>
     | Readonly<{
-        kind: "move";
+        kind: 'move';
         target: PreparedPlacement;
         preview: MovementPreview | null;
       }>
   );
 
 export type GraphicAtCellResult =
-  | Readonly<{ status: "ready"; graphic: PreparedGraphic }>
+  | Readonly<{ status: 'ready'; graphic: PreparedGraphic }>
   | Readonly<{
-      status: "invalid-graphics";
-      code: "NON_FINITE_LAYOUT" | "INVALID_HIT_BOUNDS";
+      status: 'invalid-graphics';
+      code: 'NON_FINITE_LAYOUT' | 'INVALID_HIT_BOUNDS';
       message: string;
     }>
-  | Readonly<{ status: "geometry-error"; message: string }>;
+  | Readonly<{ status: 'geometry-error'; message: string }>;
 
 type InsertionPreviewSource = Readonly<{
   resourceId: string;
@@ -213,14 +218,14 @@ type InsertionPreviewSource = Readonly<{
 export type InsertionPreview = InsertionPreviewSource &
   (
     | Readonly<{
-        status: "ready";
+        status: 'ready';
         cell: Cell;
         cellCorners: ProjectedRectangleCorners;
         graphic: PreparedGraphic;
       }>
-    | Readonly<{ status: "invalid"; message: string }>
+    | Readonly<{ status: 'invalid'; message: string }>
   );
 export type InsertionDrawing = Readonly<{
-  kind: "insertion";
-  preview: Extract<InsertionPreview, { status: "ready" }>;
+  kind: 'insertion';
+  preview: Extract<InsertionPreview, { status: 'ready' }>;
 }>;

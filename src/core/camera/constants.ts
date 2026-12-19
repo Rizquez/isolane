@@ -1,4 +1,4 @@
-import type { Camera } from "./types.ts";
+import type { Camera } from './types.ts';
 
 export const MIN_ZOOM = 0.25;
 export const MAX_ZOOM = 4;

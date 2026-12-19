@@ -1,20 +1,56 @@
-import { useState } from "react";
-import type { Cell } from "@/core/geometry/types";
-import { IsometricViewport } from "@/ui/components/IsometricViewport";
-import { ResourcePanel } from "@/ui/components/ResourcePanel";
-import { prepareInsertionPreview } from "@/ui/components/IsometricViewport/insertion";
-import { GRAPHIC_CATALOG, GRAPHIC_COLLECTIONS } from "@/ui/resources/catalog";
-import { DEMO_ACTIVE_VIEW_ID, DEMO_DOCUMENT } from "./demo";
-import { useEditorInteraction } from "./hooks/useEditorInteraction";
+import { useState } from 'react';
+import type { CreateElementPlacementRequest } from '@/core/diagram/types';
+import type { Cell } from '@/core/geometry/types';
+import { IsometricViewport } from '@/ui/components/IsometricViewport';
+import { ResourcePanel } from '@/ui/components/ResourcePanel';
+import { prepareInsertionPreview } from '@/ui/components/IsometricViewport/insertion';
+import { GRAPHIC_CATALOG, GRAPHIC_COLLECTIONS } from '@/ui/resources/catalog';
+import { DEMO_ACTIVE_VIEW_ID, DEMO_DOCUMENT } from './demo';
+import { useEditorInteraction } from './hooks/useEditorInteraction';
 import {
   applyCreation,
   applyMovement,
   applyRemoval,
   isCreationContextCurrent,
-} from "./updates";
-import type { AppState, InsertionContext } from "./types";
-import type { ViewportPreparation } from "@/ui/components/IsometricViewport/types";
-import "./styles.css";
+} from './updates';
+import type { AppState, InsertionContext } from './types';
+import type { ViewportPreparation } from '@/ui/components/IsometricViewport/types';
+import './styles.css';
+
+function clearInsertionState(current: AppState): AppState {
+  return current.activeResourceId === null && current.operationIssue === null
+    ? current
+    : { ...current, activeResourceId: null, operationIssue: null };
+}
+
+function createPlacementRequest(
+  cell: Cell,
+  context: InsertionContext,
+): CreateElementPlacementRequest {
+  // Randomness is deliberately outside React's repeatable state updater
+  const elementId = globalThis.crypto.randomUUID();
+  const placementId = globalThis.crypto.randomUUID();
+  return {
+    viewId: context.viewId,
+    resourceId: context.resourceId,
+    elementId,
+    placementId,
+    cell,
+  };
+}
+
+function formatOperationIssue(
+  issue: AppState['operationIssue'],
+): string | null {
+  if (!issue) return null;
+  if ('message' in issue) return issue.message;
+  const message = `Could not complete the operation: ${issue.result.status}.`;
+  if (!('issues' in issue.result)) return message;
+  const details = issue.result.issues
+    .map((item) => item.code + ': ' + item.path)
+    .join('; ');
+  return `${message} ${details}`;
+}
 
 function App() {
   const [state, setState] = useState<AppState>({
@@ -24,7 +60,7 @@ function App() {
     operationIssue: null,
   });
   const creationAvailable =
-    typeof globalThis.crypto?.randomUUID === "function" &&
+    typeof globalThis.crypto?.randomUUID === 'function' &&
     globalThis.isSecureContext === true;
   function onCreate(
     cell: Cell,
@@ -43,14 +79,14 @@ function App() {
       return;
     if (
       !creationAvailable ||
-      typeof globalThis.crypto?.randomUUID !== "function"
+      typeof globalThis.crypto?.randomUUID !== 'function'
     ) {
       setState((current) => ({
         ...current,
         operationIssue: {
-          code: "IDENTIFIERS_UNAVAILABLE",
+          code: 'IDENTIFIERS_UNAVAILABLE',
           message:
-            "Adding resources requires a secure context with crypto.randomUUID available.",
+            'Adding resources requires a secure context with crypto.randomUUID available.',
         },
       }));
       return;
@@ -60,17 +96,8 @@ function App() {
       GRAPHIC_CATALOG.get(context.resourceId),
       cell,
     );
-    if (preview.status !== "ready") return;
-    // Randomness is deliberately outside React's repeatable state updater.
-    const elementId = globalThis.crypto.randomUUID();
-    const placementId = globalThis.crypto.randomUUID();
-    const request = {
-      viewId: context.viewId,
-      resourceId: context.resourceId,
-      elementId,
-      placementId,
-      cell,
-    };
+    if (preview.status !== 'ready') return;
+    const request = createPlacementRequest(cell, context);
     setState((current) =>
       applyCreation(
         current,
@@ -113,18 +140,8 @@ function App() {
         activeResourceId: current.activeResourceId === id ? null : id,
         operationIssue: null,
       })),
-    onCancelInsertion: () =>
-      setState((current) =>
-        current.activeResourceId === null && current.operationIssue === null
-          ? current
-          : { ...current, activeResourceId: null, operationIssue: null },
-      ),
-    onContextChange: () =>
-      setState((current) =>
-        current.activeResourceId === null && current.operationIssue === null
-          ? current
-          : { ...current, activeResourceId: null, operationIssue: null },
-      ),
+    onCancelInsertion: () => setState(clearInsertionState),
+    onContextChange: () => setState(clearInsertionState),
     onMove: (request, expected) =>
       setState((current) =>
         applyMovement(current, request, expected, DEMO_ACTIVE_VIEW_ID),
@@ -135,16 +152,11 @@ function App() {
         applyRemoval(current, request, expected, DEMO_ACTIVE_VIEW_ID),
       ),
   });
-  const issue = state.operationIssue;
-  const issueText = issue
-    ? "message" in issue
-      ? issue.message
-      : `Could not complete the operation: ${issue.result.status}.${"issues" in issue.result ? " " + issue.result.issues.map((item) => item.code + ": " + item.path).join("; ") : ""}`
-    : null;
+  const issueText = formatOperationIssue(state.operationIssue);
   return (
     <main
       ref={rootRef}
-      className={`isolane-app${resourceDragging ? " is-resource-dragging" : ""}${resourceDragging && viewport.invalidDestination ? " has-invalid-insertion" : ""}`}
+      className={`isolane-app${resourceDragging ? ' is-resource-dragging' : ''}${resourceDragging && viewport.invalidDestination ? ' has-invalid-insertion' : ''}`}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
@@ -157,7 +169,7 @@ function App() {
           resources={state.document.resources}
           catalog={GRAPHIC_CATALOG}
           activeResourceId={activeResourceId}
-          disabled={!creationAvailable || preparation.status !== "ready"}
+          disabled={!creationAvailable || preparation.status !== 'ready'}
           onPointerDown={onResourceDown}
           onActivate={onResourceActivate}
         />

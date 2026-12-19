@@ -1,17 +1,21 @@
-import { useId } from "react";
-import { TILE_HEIGHT, TILE_WIDTH } from "@/core/geometry/constants.ts";
-import type { Cell } from "@/core/geometry/types";
-import { interleaveInsertionPreview } from "./insertion";
-import type { IsometricViewportProps, PreparedGraphic } from "./types";
-import { serializeCameraTransform, serializeSvgPoints } from "./utils";
-import "./styles.css";
+import { useId } from 'react';
+import { TILE_HEIGHT, TILE_WIDTH } from '@/core/geometry/constants.ts';
+import type { Cell } from '@/core/geometry/types';
+import { interleaveInsertionPreview } from './insertion';
+import type {
+  IsometricViewportProps,
+  PreparedGraphic,
+  ViewportPreparation,
+} from './types';
+import { serializeCameraTransform, serializeSvgPoints } from './graphics';
+import './styles.css';
 
 function formatCellCoordinates(cell: Cell): string {
   return `(${cell.x},${cell.y})`;
 }
 
 function renderResourceGraphic(entry: PreparedGraphic) {
-  return entry.kind === "isometric" ? (
+  return entry.kind === 'isometric' ? (
     <image
       href={entry.graphic.href}
       x={entry.layout.x}
@@ -50,6 +54,61 @@ function renderResourceGraphic(entry: PreparedGraphic) {
   );
 }
 
+function getViewportStatusMessage(
+  insertionActive: boolean,
+  invalidDestination: boolean,
+  isMoving: boolean,
+  selectedPlacement: IsometricViewportProps['selectedPlacement'],
+): string {
+  if (insertionActive) {
+    if (invalidDestination) return 'Invalid insertion destination.';
+    return 'Insertion mode active. Click a cell or cancel with Escape.';
+  }
+  if (invalidDestination)
+    return 'Invalid destination. The move will not be confirmed.';
+  if (isMoving && selectedPlacement)
+    return `Moving: ${selectedPlacement.element.name} to ${formatCellCoordinates(selectedPlacement.placement.cell)}.`;
+  if (selectedPlacement)
+    return `Selected: ${selectedPlacement.element.name} ${formatCellCoordinates(selectedPlacement.placement.cell)}. Placement ${selectedPlacement.placement.id}.`;
+  return 'No selection.';
+}
+
+function renderViewportDiagnostics(preparation: ViewportPreparation) {
+  return (
+    preparation.status !== 'ready' && (
+      <div className="viewport-diagnostics" role="alert">
+        <p>Cannot render the view.</p>
+        {preparation.status === 'missing-view' ? (
+          <p>View not found: {preparation.viewId}</p>
+        ) : (
+          <ul>
+            {preparation.issues.map((issue) => (
+              <li
+                key={JSON.stringify([
+                  issue.code,
+                  issue.path,
+                  'placementId' in issue ? issue.placementId : '',
+                ])}
+              >
+                <strong>{issue.code}</strong>: {issue.path}
+                {'placementId' in issue && (
+                  <>
+                    {' '}
+                    — Placement {issue.placementId}, resource {issue.resourceId}
+                    .
+                  </>
+                )}
+                {'targetId' in issue && <> — {issue.targetId}.</>}
+                {'message' in issue && <> {issue.message}</>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    )
+  );
+}
+
 export function IsometricViewport({
   preparation,
   navigation,
@@ -84,7 +143,7 @@ export function IsometricViewport({
   return (
     <div
       ref={containerRef}
-      className={`isometric-viewport${isPanning ? " is-panning" : ""}${isMoving ? " is-moving" : ""}${insertionActive ? " is-inserting" : ""}${invalidDestination ? " has-invalid-destination" : ""}`}
+      className={`isometric-viewport${isPanning ? ' is-panning' : ''}${isMoving ? ' is-moving' : ''}${insertionActive ? ' is-inserting' : ''}${invalidDestination ? ' has-invalid-destination' : ''}`}
       role="region"
       aria-label="Isometric workspace"
       aria-describedby={instructionsId}
@@ -105,50 +164,15 @@ export function IsometricViewport({
         role="status"
         aria-atomic="true"
       >
-        {insertionActive
-          ? invalidDestination
-            ? "Invalid insertion destination."
-            : "Insertion mode active. Click a cell or cancel with Escape."
-          : invalidDestination
-            ? "Invalid destination. The move will not be confirmed."
-            : isMoving && selectedPlacement
-              ? `Moving: ${selectedPlacement.element.name} to ${formatCellCoordinates(selectedPlacement.placement.cell)}.`
-              : selectedPlacement
-                ? `Selected: ${selectedPlacement.element.name} ${formatCellCoordinates(selectedPlacement.placement.cell)}. Placement ${selectedPlacement.placement.id}.`
-                : "No selection."}
+        {getViewportStatusMessage(
+          insertionActive,
+          invalidDestination,
+          isMoving,
+          selectedPlacement,
+        )}
       </span>
-      {preparation.status !== "ready" && (
-        <div className="viewport-diagnostics" role="alert">
-          <p>Cannot render the view.</p>
-          {preparation.status === "missing-view" ? (
-            <p>View not found: {preparation.viewId}</p>
-          ) : (
-            <ul>
-              {preparation.issues.map((issue) => (
-                <li
-                  key={JSON.stringify([
-                    issue.code,
-                    issue.path,
-                    "placementId" in issue ? issue.placementId : "",
-                  ])}
-                >
-                  <strong>{issue.code}</strong>: {issue.path}
-                  {"placementId" in issue && (
-                    <>
-                      {" "}
-                      — Placement {issue.placementId}, resource{" "}
-                      {issue.resourceId}.
-                    </>
-                  )}
-                  {"targetId" in issue && <> — {issue.targetId}.</>}
-                  {"message" in issue && <> {issue.message}</>}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-      {preparation.status === "ready" && size.width > 0 && size.height > 0 && (
+      {renderViewportDiagnostics(preparation)}
+      {preparation.status === 'ready' && size.width > 0 && size.height > 0 && (
         <svg
           viewBox={`0 0 ${size.width} ${size.height}`}
           preserveAspectRatio="none"
@@ -182,7 +206,7 @@ export function IsometricViewport({
                 vectorEffect="non-scaling-stroke"
               />
             ))}
-            {insertionPreview?.status === "ready" && (
+            {insertionPreview?.status === 'ready' && (
               <polygon
                 className="viewport-insertion-cell"
                 points={serializeSvgPoints(insertionPreview.cellCorners)}
@@ -199,15 +223,15 @@ export function IsometricViewport({
             )}
             {!isMoving && !insertionActive && highlightCorners && (
               <polygon
-                className={`viewport-cell-highlight${isHoveringSelectedCell ? " is-selected" : ""}`}
+                className={`viewport-cell-highlight${isHoveringSelectedCell ? ' is-selected' : ''}`}
                 points={serializeSvgPoints(highlightCorners)}
                 vectorEffect="non-scaling-stroke"
               />
             )}
             {drawings.map((entry) =>
-              entry.kind === "insertion" ? (
+              entry.kind === 'insertion' ? (
                 <g
-                  key={JSON.stringify(["insertion"])}
+                  key={JSON.stringify(['insertion'])}
                   className="viewport-insertion-preview"
                   aria-hidden="true"
                 >
@@ -215,14 +239,9 @@ export function IsometricViewport({
                 </g>
               ) : (
                 <g
-                  key={JSON.stringify(["placement", entry.placement.id])}
+                  key={JSON.stringify(['placement', entry.placement.id])}
                   role="img"
                   aria-label={`${entry.element.name} ${formatCellCoordinates(entry.placement.cell)}`}
-                  className={
-                    entry.kind === "flat-icon"
-                      ? "viewport-fixed-support"
-                      : undefined
-                  }
                 >
                   {renderResourceGraphic(entry)}
                 </g>

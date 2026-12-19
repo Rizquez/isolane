@@ -1,18 +1,16 @@
-import { screenToProjected } from "@/core/camera/domain";
-import type { Camera, ViewportSize } from "@/core/camera/types";
-import type { ProjectedPoint, ScreenPoint } from "@/core/geometry/types";
-import type { IsometricResourceGraphic } from "@/ui/resources/types";
-import { HIT_BOUNDARY_TOLERANCE, PAN_THRESHOLD } from "./constants";
+import { screenToProjected } from '@/core/camera/domain';
+import type { Camera, ViewportSize } from '@/core/camera/types';
+import type { ProjectedPoint, ScreenPoint } from '@/core/geometry/types';
+import type { IsometricResourceGraphic } from '@/ui/resources/types';
+import { HIT_BOUNDARY_TOLERANCE } from './constants';
 import type {
-  ClientPosition,
   FixedSupportLayout,
   IsometricResourceLayout,
-  PanGesture,
   PreparedPlacement,
   ProjectedHitBounds,
   SelectionScope,
   ViewportPreparation,
-} from "./types";
+} from './types';
 
 export function getIsometricHitBounds(
   graphic: IsometricResourceGraphic,
@@ -80,7 +78,7 @@ function containsPoint(
     const dy = to.y - from.y;
     const length = Math.hypot(dx, dy);
     if (length === 0) continue;
-    // Divide the cross product by edge length: tolerance is a distance.
+    // Divide the cross product by edge length: tolerance is a distance
     const distance =
       (dx * (point.y - from.y) - dy * (point.x - from.x)) / length;
     if (distance > HIT_BOUNDARY_TOLERANCE) positive = true;
@@ -97,7 +95,7 @@ export function hitTestPlacement(
   if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
   for (let index = placements.length - 1; index >= 0; index -= 1) {
     const entry = placements[index];
-    if (entry.kind === "isometric") {
+    if (entry.kind === 'isometric') {
       const bounds = entry.hitBounds;
       if (
         isUsableHitBounds(bounds) &&
@@ -140,7 +138,7 @@ export function resolveSelectedPlacement(
   preparation: ViewportPreparation,
   selectedPlacementId: string | null,
 ): PreparedPlacement | null {
-  return preparation.status === "ready" && selectedPlacementId !== null
+  return preparation.status === 'ready' && selectedPlacementId !== null
     ? (preparation.placements.find(
         (entry) => entry.placement.id === selectedPlacementId,
       ) ?? null)
@@ -162,40 +160,4 @@ export function resolveSelectionId(
     resolveSelectedPlacement(preparation, selectedPlacementId)?.placement.id ??
     null
   );
-}
-
-export function advancePanGesture(
-  gesture: PanGesture,
-  position: ClientPosition,
-) {
-  const isPanning =
-    gesture.isPanning ||
-    Math.hypot(
-      position.clientX - gesture.start.clientX,
-      position.clientY - gesture.start.clientY,
-    ) >= PAN_THRESHOLD;
-  const previous = gesture.isPanning ? gesture.previous : gesture.start;
-  return {
-    gesture: { ...gesture, previous: position, isPanning },
-    deltaX: isPanning ? position.clientX - previous.clientX : 0,
-    deltaY: isPanning ? position.clientY - previous.clientY : 0,
-  };
-}
-
-export function getGestureClickPoint(
-  gesture: PanGesture | null,
-  point: ScreenPoint,
-  size: ViewportSize,
-): ScreenPoint | null {
-  return gesture !== null &&
-    !gesture.isPanning &&
-    !gesture.clickCancelled &&
-    Number.isFinite(point.x) &&
-    Number.isFinite(point.y) &&
-    point.x >= 0 &&
-    point.y >= 0 &&
-    point.x < size.width &&
-    point.y < size.height
-    ? point
-    : null;
 }

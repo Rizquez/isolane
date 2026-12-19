@@ -5,54 +5,59 @@ import {
   useMemo,
   useRef,
   useState,
-} from "react";
+} from 'react';
 import type {
   PointerEvent as ReactPointerEvent,
   MouseEvent as ReactMouseEvent,
   KeyboardEvent,
-} from "react";
+} from 'react';
 import type {
   DiagramDocument,
   MovePlacementRequest,
   RemovePlacementRequest,
-} from "@/core/diagram/types";
-import { getProjectedCellCorners } from "@/core/geometry/domain";
-import type { Cell } from "@/core/geometry/types";
-import type { GraphicCatalog } from "@/ui/resources/types";
-import { invalidGraphicFields } from "@/ui/resources/utils";
-import { useIsometricViewport } from "@/ui/components/IsometricViewport/hooks/useIsometricViewport";
+} from '@/core/diagram/types';
+import type { Cell, ScreenPoint } from '@/core/geometry/types';
+import type { GraphicCatalog } from '@/ui/resources/types';
+import { useIsometricViewport } from '@/ui/components/IsometricViewport/hooks/useIsometricViewport';
+import {
+  getMoveDestination,
+  prepareMovementPreview,
+} from '@/ui/components/IsometricViewport/movement';
+import {
+  getInsertionCell,
+  prepareInsertionPreview,
+} from '@/ui/components/IsometricViewport/insertion';
 import {
   advanceViewportGesture,
   finishViewportGesture,
-  getMoveDestination,
-  isGestureContextCurrent,
-  isInsideViewport,
-  prepareMovementPreview,
-} from "@/ui/components/IsometricViewport/movement";
-import {
   advanceResourceDrag,
   consumeResourceClick,
   finishInsertionAttempt,
-  getInsertionCell,
-  prepareInsertionPreview,
-} from "@/ui/components/IsometricViewport/insertion";
-import type { ResourceClickToken } from "@/ui/components/IsometricViewport/insertion";
+} from '@/ui/components/IsometricViewport/gestures';
 import {
   hitTestPlacementAtScreenPoint,
   resolveSelectionId,
-} from "@/ui/components/IsometricViewport/selection";
+} from '@/ui/components/IsometricViewport/selection';
 import {
   clientToScreen,
-  prepareViewport,
-} from "@/ui/components/IsometricViewport/utils";
+  isInsideViewport,
+} from '@/ui/components/IsometricViewport/navigation';
+import { prepareViewport } from '@/ui/components/IsometricViewport/preparation';
 import type {
   ClientPosition,
   InsertionPreview,
   MovementPreview,
+  ResourceClickToken,
   ViewportPreparation,
-} from "@/ui/components/IsometricViewport/types";
-import type { AppState, EditorGesture, InsertionContext } from "../types";
-import { isCreationContextCurrent } from "../updates";
+} from '@/ui/components/IsometricViewport/types';
+import type { AppState, EditorGesture, InsertionContext } from '../types';
+import {
+  canRemovePlacement,
+  getGesturePointerId,
+  getPlacementPresentation,
+  isEditorGestureCurrent,
+  isResourceUsable,
+} from '../interaction';
 
 type EditorInputs = Readonly<{
   state: AppState;
@@ -78,14 +83,22 @@ type EditorInputs = Readonly<{
   ) => void;
 }>;
 type CancelReason =
-  | "pointer"
-  | "outside"
-  | "escape"
-  | "blur"
-  | "wheel"
-  | "resize"
-  | "context"
-  | "mode";
+  | 'pointer'
+  | 'outside'
+  | 'escape'
+  | 'blur'
+  | 'wheel'
+  | 'resize'
+  | 'context'
+  | 'mode';
+
+function releaseCapturedPointer(
+  owner: HTMLElement | null,
+  pointerId: number | undefined,
+): void {
+  if (owner && pointerId !== undefined && owner.hasPointerCapture(pointerId))
+    owner.releasePointerCapture(pointerId);
+}
 
 export function useEditorInteraction(inputs: EditorInputs) {
   const { state, activeViewId, graphicCatalog, creationAvailable } = inputs;
@@ -111,8 +124,8 @@ export function useEditorInteraction(inputs: EditorInputs) {
   const lastClientRef = useRef<ClientPosition | null>(null);
   const ghostRef = useRef<InsertionPreview | null>(null);
   const [mode, setMode] = useState<
-    "idle" | "pending" | "pan" | "move" | "panel-pending" | "panel-drag"
-  >("idle");
+    'idle' | 'pending' | 'pan' | 'move' | 'panel-pending' | 'panel-drag'
+  >('idle');
   const [draggedResourceId, setDraggedResourceId] = useState<string | null>(
     null,
   );
@@ -129,35 +142,32 @@ export function useEditorInteraction(inputs: EditorInputs) {
     const gesture = gestureRef.current;
     gestureRef.current = null;
     captureRef.current = null;
-    setMode("idle");
+    setMode('idle');
     setMovement(null);
     setDraggedResourceId(null);
     setGhost(null);
     ghostRef.current = null;
-    const pointerId =
-      gesture?.kind === "scene" ? gesture.scene.pointerId : gesture?.pointerId;
-    if (owner && pointerId !== undefined && owner.hasPointerCapture(pointerId))
-      owner.releasePointerCapture(pointerId);
+    releaseCapturedPointer(owner, getGesturePointerId(gesture));
   }, []);
 
   const cancelGesture = useCallback(
     (reason: CancelReason) => {
       const gesture = gestureRef.current;
-      if (gesture && gesture.kind !== "scene")
+      if (gesture && gesture.kind !== 'scene')
         clickRef.current = {
           resourceId: gesture.context.resourceId,
           pointerId: gesture.pointerId,
           allow: false,
         };
       const clickInsertion =
-        gesture?.kind === "scene"
+        gesture?.kind === 'scene'
           ? gesture.insertion !== null
           : !gesture && latest.current.state.activeResourceId !== null;
       finishCapture();
       clearPointer();
       lastClientRef.current = null;
-      if (reason === "context") latest.current.onContextChange();
-      else if (clickInsertion && ["pointer", "escape", "blur"].includes(reason))
+      if (reason === 'context') latest.current.onContextChange();
+      else if (clickInsertion && ['pointer', 'escape', 'blur'].includes(reason))
         latest.current.onCancelInsertion();
     },
     [finishCapture, clearPointer],
@@ -169,7 +179,7 @@ export function useEditorInteraction(inputs: EditorInputs) {
       !container ||
       !resourceId ||
       !creationAvailable ||
-      preparation.status !== "ready"
+      preparation.status !== 'ready'
     ) {
       setGhost(null);
       return;
@@ -209,7 +219,7 @@ export function useEditorInteraction(inputs: EditorInputs) {
       previous.graphicCatalog !== graphicCatalog ||
       previous.preparation !== preparation;
     if (baseChanged) {
-      if (gestureRef.current) cancelGesture("context");
+      if (gestureRef.current) cancelGesture('context');
       else {
         setGhost(null);
         ghostRef.current = null;
@@ -219,9 +229,9 @@ export function useEditorInteraction(inputs: EditorInputs) {
       previous.state.activeResourceId !== activeResourceId ||
       previous.creationAvailable !== creationAvailable
     )
-      cancelGesture("mode");
+      cancelGesture('mode');
     else if (previous.size !== size && gestureRef.current)
-      cancelGesture("resize");
+      cancelGesture('resize');
     if (!creationAvailable && activeResourceId !== null)
       inputs.onCancelInsertion();
     const nextId = resolveSelectionId(
@@ -270,36 +280,31 @@ export function useEditorInteraction(inputs: EditorInputs) {
       );
       if (isInsideViewport(point, bounds)) {
         event.preventDefault();
-        cancelGesture("wheel");
+        cancelGesture('wheel');
         lastClientRef.current = {
           clientX: event.clientX,
           clientY: event.clientY,
         };
         zoomByWheel(event, bounds);
-      } else if (gestureRef.current) cancelGesture("wheel");
+      } else if (gestureRef.current) cancelGesture('wheel');
     };
-    const onBlur = () => cancelGesture("blur");
-    root.addEventListener("wheel", onWheel, { passive: false });
-    window.addEventListener("blur", onBlur);
+    const onBlur = () => cancelGesture('blur');
+    root.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('blur', onBlur);
     return () => {
-      root.removeEventListener("wheel", onWheel);
-      window.removeEventListener("blur", onBlur);
+      root.removeEventListener('wheel', onWheel);
+      window.removeEventListener('blur', onBlur);
       const owner = captureRef.current;
       const gesture = gestureRef.current;
       gestureRef.current = null;
       captureRef.current = null;
-      const id =
-        gesture?.kind === "scene"
-          ? gesture.scene.pointerId
-          : gesture?.pointerId;
-      if (owner && id !== undefined && owner.hasPointerCapture(id))
-        owner.releasePointerCapture(id);
+      releaseCapturedPointer(owner, getGesturePointerId(gesture));
     };
   }, [containerRef, cancelGesture, zoomByWheel]);
 
   function insertionContext(
     resourceId: string,
-    source: "click" | "drag",
+    source: 'click' | 'drag',
   ): InsertionContext {
     return {
       document,
@@ -313,22 +318,12 @@ export function useEditorInteraction(inputs: EditorInputs) {
     };
   }
   function resourceIsUsable(id: string) {
-    const graphic = graphicCatalog.get(id);
-    return (
-      creationAvailable &&
-      preparation.status === "ready" &&
-      document.resources.some((resource) => resource.id === id) &&
-      graphic !== undefined &&
-      invalidGraphicFields(graphic).length === 0
-    );
-  }
-  function contextIsCurrent(context: InsertionContext) {
-    return isCreationContextCurrent(
-      state,
-      context,
-      activeViewId,
+    return isResourceUsable(
+      id,
+      document,
       graphicCatalog,
       preparation,
+      creationAvailable,
     );
   }
   function select(id: string | null) {
@@ -342,7 +337,7 @@ export function useEditorInteraction(inputs: EditorInputs) {
     event.currentTarget.setPointerCapture(event.pointerId);
   }
   function onSceneDown(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!isPrimaryStart(event) || preparation.status !== "ready") return;
+    if (!isPrimaryStart(event) || preparation.status !== 'ready') return;
     if (
       event.target instanceof Element &&
       event.target.closest(
@@ -360,7 +355,7 @@ export function useEditorInteraction(inputs: EditorInputs) {
     if (!isInsideViewport(point, size)) return;
     const insertion =
       activeResourceId && resourceIsUsable(activeResourceId)
-        ? insertionContext(activeResourceId, "click")
+        ? insertionContext(activeResourceId, 'click')
         : null;
     if (activeResourceId && !insertion) return;
     const id = insertion
@@ -378,10 +373,10 @@ export function useEditorInteraction(inputs: EditorInputs) {
     clickRef.current = null;
     const start = { clientX: event.clientX, clientY: event.clientY };
     gestureRef.current = {
-      kind: "scene",
+      kind: 'scene',
       insertion,
       scene: {
-        kind: "pending",
+        kind: 'pending',
         pointerId: event.pointerId,
         start,
         previous: start,
@@ -395,7 +390,7 @@ export function useEditorInteraction(inputs: EditorInputs) {
       },
     };
     capture(event);
-    setMode("pending");
+    setMode('pending');
     lastClientRef.current = start;
     updatePointer(event, bounds);
   }
@@ -408,16 +403,14 @@ export function useEditorInteraction(inputs: EditorInputs) {
     event.currentTarget.focus({ preventScroll: true });
     const start = { clientX: event.clientX, clientY: event.clientY };
     gestureRef.current = {
-      kind: "panel-pending",
+      kind: 'panel-pending',
       pointerId: event.pointerId,
       start,
-      previous: start,
-      context: insertionContext(resourceId, "drag"),
-      camera,
+      context: insertionContext(resourceId, 'drag'),
       size: { ...size },
     };
     capture(event);
-    setMode("panel-pending");
+    setMode('panel-pending');
     setGhost(null);
   }
   function onResourceActivate(
@@ -426,7 +419,7 @@ export function useEditorInteraction(inputs: EditorInputs) {
   ) {
     const native = event.nativeEvent;
     const pointerId =
-      "pointerId" in native && typeof native.pointerId === "number"
+      'pointerId' in native && typeof native.pointerId === 'number'
         ? native.pointerId
         : null;
     const decision = consumeResourceClick(clickRef.current, resourceId, {
@@ -444,14 +437,14 @@ export function useEditorInteraction(inputs: EditorInputs) {
   }
   function advanceScene(
     event: ReactPointerEvent<HTMLElement>,
-    gesture: Extract<EditorGesture, { kind: "scene" }>,
+    gesture: Extract<EditorGesture, { kind: 'scene' }>,
     bounds: DOMRectReadOnly,
   ) {
     const step = advanceViewportGesture(gesture.scene, event);
     let scene = step.gesture;
-    if (scene.kind === "pan") panBy(step.deltaX, step.deltaY);
-    if (scene.kind === "move" && scene.preparation.status === "ready") {
-      if (gesture.scene.kind === "pending") select(scene.target.placement.id);
+    if (scene.kind === 'pan') panBy(step.deltaX, step.deltaY);
+    if (scene.kind === 'move' && scene.preparation.status === 'ready') {
+      if (gesture.scene.kind === 'pending') select(scene.target.placement.id);
       const point = clientToScreen(
         event.clientX,
         event.clientY,
@@ -477,49 +470,43 @@ export function useEditorInteraction(inputs: EditorInputs) {
     const next: EditorGesture = { ...gesture, scene };
     gestureRef.current = next;
     setMode(scene.kind);
-    if (gesture.insertion && scene.kind === "pending")
+    if (gesture.insertion && scene.kind === 'pending')
       showInsertion(event, gesture.insertion.resourceId);
     else if (gesture.insertion) setGhost(null);
     return next;
   }
   function gestureIsCurrent(gesture: EditorGesture) {
-    return gesture.kind === "scene"
-      ? isGestureContextCurrent(
-          gesture.scene,
-          document,
-          activeViewId,
-          preparation,
-          size,
-        ) &&
-          (!gesture.insertion || contextIsCurrent(gesture.insertion))
-      : contextIsCurrent(gesture.context) &&
-          gesture.size.width === size.width &&
-          gesture.size.height === size.height;
+    return isEditorGestureCurrent(
+      gesture,
+      state,
+      activeViewId,
+      graphicCatalog,
+      preparation,
+      size,
+    );
   }
   function onPointerMove(event: ReactPointerEvent<HTMLElement>) {
     if (!event.isPrimary) return;
     const gesture = gestureRef.current;
-    const pointerId =
-      gesture?.kind === "scene" ? gesture.scene.pointerId : gesture?.pointerId;
+    const pointerId = getGesturePointerId(gesture);
     if (pointerId !== undefined && pointerId !== event.pointerId) return;
     if (gesture && !gestureIsCurrent(gesture)) {
-      cancelGesture("context");
+      cancelGesture('context');
       return;
     }
     const bounds = containerRef.current?.getBoundingClientRect();
     if (!bounds) return;
     lastClientRef.current = { clientX: event.clientX, clientY: event.clientY };
-    if (gesture?.kind === "scene") advanceScene(event, gesture, bounds);
+    if (gesture?.kind === 'scene') advanceScene(event, gesture, bounds);
     else if (gesture) {
       const dragging = advanceResourceDrag(
         gesture.start,
         event,
-        gesture.kind === "panel-drag",
+        gesture.kind === 'panel-drag',
       );
       const next: EditorGesture = {
         ...gesture,
-        kind: dragging ? "panel-drag" : "panel-pending",
-        previous: lastClientRef.current,
+        kind: dragging ? 'panel-drag' : 'panel-pending',
       };
       gestureRef.current = next;
       setMode(next.kind);
@@ -537,27 +524,130 @@ export function useEditorInteraction(inputs: EditorInputs) {
     if (isInsideViewport(point, bounds)) updatePointer(event, bounds);
     else clearPointer();
   }
+  function finishSceneGesture(
+    event: ReactPointerEvent<HTMLElement>,
+    gesture: Extract<EditorGesture, { kind: 'scene' }>,
+    bounds: DOMRectReadOnly,
+    point: ScreenPoint,
+  ) {
+    if (!isInsideViewport(point, bounds)) {
+      cancelGesture('outside');
+      return;
+    }
+    const next = advanceScene(event, gesture, bounds);
+    if (next.insertion) {
+      const preview = prepareInsertionPreview(
+        next.insertion.resourceId,
+        graphicCatalog.get(next.insertion.resourceId),
+        getInsertionCell(point, camera, size),
+        ghostRef.current,
+      );
+      const completion = finishInsertionAttempt(
+        next.insertion,
+        preview,
+        next.scene.kind === 'pending',
+      );
+      finishCapture();
+      if (event.pointerType === 'mouse') {
+        lastClientRef.current = {
+          clientX: event.clientX,
+          clientY: event.clientY,
+        };
+        updatePointer(event, bounds);
+      } else {
+        lastClientRef.current = null;
+        clearPointer();
+      }
+      if (completion.intent)
+        inputs.onCreate(completion.intent.cell, next.insertion, preparation);
+    } else {
+      const completion = finishViewportGesture(next.scene, point);
+      finishCapture();
+      if (event.pointerType === 'mouse') updatePointer(event, bounds);
+      else clearPointer();
+      if (completion.selectionId !== undefined) select(completion.selectionId);
+      if (completion.request)
+        inputs.onMove(completion.request, next.scene.document);
+    }
+  }
+  function finishPanelGesture(
+    event: ReactPointerEvent<HTMLElement>,
+    gesture: Exclude<EditorGesture, { kind: 'scene' }>,
+    bounds: DOMRectReadOnly,
+    point: ScreenPoint,
+  ) {
+    const dragging = advanceResourceDrag(
+      gesture.start,
+      event,
+      gesture.kind === 'panel-drag',
+    );
+    const buttonBounds = captureRef.current?.getBoundingClientRect();
+    const buttonPoint = buttonBounds
+      ? clientToScreen(
+          event.clientX,
+          event.clientY,
+          buttonBounds.left,
+          buttonBounds.top,
+        )
+      : null;
+    clickRef.current = {
+      pointerId: gesture.pointerId,
+      resourceId: gesture.context.resourceId,
+      allow:
+        !dragging &&
+        !!buttonBounds &&
+        !!buttonPoint &&
+        isInsideViewport(buttonPoint, buttonBounds),
+    };
+    const preview =
+      dragging && isInsideViewport(point, bounds)
+        ? prepareInsertionPreview(
+            gesture.context.resourceId,
+            graphicCatalog.get(gesture.context.resourceId),
+            getInsertionCell(point, camera, size),
+            ghostRef.current,
+          )
+        : null;
+    const completion = finishInsertionAttempt(
+      gesture.context,
+      preview,
+      dragging,
+    );
+    finishCapture();
+    if (event.pointerType === 'mouse' && isInsideViewport(point, bounds)) {
+      updatePointer(event, bounds);
+      lastClientRef.current = {
+        clientX: event.clientX,
+        clientY: event.clientY,
+      };
+    } else {
+      clearPointer();
+      lastClientRef.current = null;
+    }
+    if (completion.intent) {
+      containerRef.current?.focus({ preventScroll: true });
+      inputs.onCreate(completion.intent.cell, gesture.context, preparation);
+    }
+  }
   function onPointerUp(event: ReactPointerEvent<HTMLElement>) {
     const gesture = gestureRef.current;
     if (
       !event.isPrimary ||
       !gesture ||
-      (gesture.kind === "scene"
-        ? gesture.scene.pointerId
-        : gesture.pointerId) !== event.pointerId
+      getGesturePointerId(gesture) !== event.pointerId
     )
       return;
     const bounds = containerRef.current?.getBoundingClientRect();
     if (!bounds) {
-      cancelGesture("context");
+      cancelGesture('context');
       return;
     }
     if (bounds.width !== size.width || bounds.height !== size.height) {
-      cancelGesture("resize");
+      cancelGesture('resize');
       return;
     }
     if (!gestureIsCurrent(gesture)) {
-      cancelGesture("context");
+      cancelGesture('context');
       return;
     }
     const point = clientToScreen(
@@ -566,111 +656,14 @@ export function useEditorInteraction(inputs: EditorInputs) {
       bounds.left,
       bounds.top,
     );
-    if (gesture.kind === "scene") {
-      if (!isInsideViewport(point, bounds)) {
-        cancelGesture("outside");
-        return;
-      }
-      const next = advanceScene(event, gesture, bounds);
-      if (next.insertion) {
-        const preview = prepareInsertionPreview(
-          next.insertion.resourceId,
-          graphicCatalog.get(next.insertion.resourceId),
-          getInsertionCell(point, camera, size),
-          ghostRef.current,
-        );
-        const completion = finishInsertionAttempt(
-          next.insertion,
-          preview,
-          next.scene.kind === "pending",
-        );
-        finishCapture();
-        if (event.pointerType === "mouse") {
-          lastClientRef.current = {
-            clientX: event.clientX,
-            clientY: event.clientY,
-          };
-          updatePointer(event, bounds);
-        } else {
-          lastClientRef.current = null;
-          clearPointer();
-        }
-        if (completion.intent)
-          inputs.onCreate(completion.intent.cell, next.insertion, preparation);
-      } else {
-        const completion = finishViewportGesture(next.scene, point);
-        finishCapture();
-        if (event.pointerType === "mouse") updatePointer(event, bounds);
-        else clearPointer();
-        if (completion.selectionId !== undefined)
-          select(completion.selectionId);
-        if (completion.request)
-          inputs.onMove(completion.request, next.scene.document);
-      }
-    } else {
-      const dragging = advanceResourceDrag(
-        gesture.start,
-        event,
-        gesture.kind === "panel-drag",
-      );
-      const buttonBounds = captureRef.current?.getBoundingClientRect();
-      const buttonPoint = buttonBounds
-        ? clientToScreen(
-            event.clientX,
-            event.clientY,
-            buttonBounds.left,
-            buttonBounds.top,
-          )
-        : null;
-      clickRef.current = {
-        pointerId: gesture.pointerId,
-        resourceId: gesture.context.resourceId,
-        allow:
-          !dragging &&
-          !!buttonBounds &&
-          !!buttonPoint &&
-          isInsideViewport(buttonPoint, buttonBounds),
-      };
-      const preview =
-        dragging && isInsideViewport(point, bounds)
-          ? prepareInsertionPreview(
-              gesture.context.resourceId,
-              graphicCatalog.get(gesture.context.resourceId),
-              getInsertionCell(point, camera, size),
-              ghostRef.current,
-            )
-          : null;
-      const completion = finishInsertionAttempt(
-        gesture.context,
-        preview,
-        dragging,
-      );
-      finishCapture();
-      if (event.pointerType === "mouse" && isInsideViewport(point, bounds)) {
-        updatePointer(event, bounds);
-        lastClientRef.current = {
-          clientX: event.clientX,
-          clientY: event.clientY,
-        };
-      } else {
-        clearPointer();
-        lastClientRef.current = null;
-      }
-      if (completion.intent) {
-        containerRef.current?.focus({ preventScroll: true });
-        inputs.onCreate(completion.intent.cell, gesture.context, preparation);
-      }
-    }
+    if (gesture.kind === 'scene')
+      finishSceneGesture(event, gesture, bounds, point);
+    else finishPanelGesture(event, gesture, bounds, point);
   }
   function onPointerCancel(event: ReactPointerEvent<HTMLElement>) {
     const gesture = gestureRef.current;
-    if (
-      gesture &&
-      (gesture.kind === "scene"
-        ? gesture.scene.pointerId
-        : gesture.pointerId) === event.pointerId
-    )
-      cancelGesture("pointer");
+    if (gesture && getGesturePointerId(gesture) === event.pointerId)
+      cancelGesture('pointer');
   }
   function onPointerEnter(event: ReactPointerEvent<HTMLDivElement>) {
     if (!event.isPrimary) return;
@@ -687,12 +680,11 @@ export function useEditorInteraction(inputs: EditorInputs) {
   }
   function requestRemoval() {
     if (
-      gestureRef.current ||
-      activeResourceId !== null ||
-      preparation.status !== "ready" ||
-      !selectedPlacementId ||
-      !preparation.placements.some(
-        (entry) => entry.placement.id === selectedPlacementId,
+      !canRemovePlacement(
+        gestureRef.current,
+        activeResourceId,
+        preparation,
+        selectedPlacementId,
       )
     )
       return;
@@ -705,17 +697,17 @@ export function useEditorInteraction(inputs: EditorInputs) {
     const viewportFocus = event.target === containerRef.current;
     const resourceFocus =
       event.target instanceof Element &&
-      !!event.target.closest("button[data-resource-button]");
-    if (event.key === "Enter" || event.key === " ") clickRef.current = null;
+      !!event.target.closest('button[data-resource-button]');
+    if (event.key === 'Enter' || event.key === ' ') clickRef.current = null;
     if (event.defaultPrevented) return;
-    if (event.key === "Escape" && (viewportFocus || resourceFocus)) {
+    if (event.key === 'Escape' && (viewportFocus || resourceFocus)) {
       event.preventDefault();
       const insertion =
         activeResourceId !== null ||
-        (gestureRef.current !== null && gestureRef.current.kind !== "scene");
+        (gestureRef.current !== null && gestureRef.current.kind !== 'scene');
       const panelGesture =
-        gestureRef.current !== null && gestureRef.current.kind !== "scene";
-      cancelGesture("escape");
+        gestureRef.current !== null && gestureRef.current.kind !== 'scene';
+      cancelGesture('escape');
       if (!panelGesture && !insertion && viewportFocus) select(null);
       return;
     }
@@ -726,25 +718,15 @@ export function useEditorInteraction(inputs: EditorInputs) {
       event.altKey ||
       event.shiftKey ||
       event.nativeEvent.isComposing ||
-      !["Delete", "Backspace"].includes(event.key)
+      !['Delete', 'Backspace'].includes(event.key)
     )
       return;
     event.preventDefault();
     if (!event.repeat) requestRemoval();
   }
 
-  const placements =
-    preparation.status === "ready"
-      ? movement?.source === preparation.placements
-        ? movement.placements
-        : preparation.placements
-      : [];
-  const selectedPlacement =
-    placements.find((entry) => entry.placement.id === selectedPlacementId) ??
-    null;
-  const selectedCellCorners = selectedPlacement
-    ? getProjectedCellCorners(selectedPlacement.placement.cell)
-    : null;
+  const { placements, selectedPlacement, selectedCellCorners } =
+    getPlacementPresentation(preparation, movement, selectedPlacementId);
   const effectiveResourceId = draggedResourceId ?? activeResourceId;
   const insertionPreview =
     ghost?.preparation === preparation &&
@@ -762,25 +744,25 @@ export function useEditorInteraction(inputs: EditorInputs) {
     onResourceActivate,
     requestRemoval,
     canRemove:
-      mode === "idle" &&
+      mode === 'idle' &&
       activeResourceId === null &&
       selectedPlacement !== null &&
-      preparation.status === "ready",
+      preparation.status === 'ready',
     activeResourceId: effectiveResourceId,
-    resourceDragging: mode === "panel-drag",
+    resourceDragging: mode === 'panel-drag',
     viewport: {
       preparation,
       navigation,
       placements,
       selectedPlacement,
       selectedCellCorners,
-      isPanning: mode === "pan",
-      isMoving: mode === "move",
+      isPanning: mode === 'pan',
+      isMoving: mode === 'move',
       invalidDestination:
         (movement !== null && !movement.valid) ||
-        insertionPreview?.status === "invalid" ||
-        (mode === "panel-drag" && insertionPreview === null),
-      insertionActive: activeResourceId !== null || mode === "panel-drag",
+        insertionPreview?.status === 'invalid' ||
+        (mode === 'panel-drag' && insertionPreview === null),
+      insertionActive: activeResourceId !== null || mode === 'panel-drag',
       insertionPreview,
       onPointerDown: onSceneDown,
       onPointerEnter,

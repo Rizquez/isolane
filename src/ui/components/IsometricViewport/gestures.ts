@@ -1,0 +1,215 @@
+import type { ViewportSize } from '@/core/camera/types';
+import type {
+  DiagramDocument,
+  MovePlacementRequest,
+} from '@/core/diagram/types';
+import type { ScreenPoint } from '@/core/geometry/types';
+import { PAN_THRESHOLD } from './constants';
+import { isInsideViewport } from './navigation';
+import type {
+  ClientPosition,
+  InsertionPreview,
+  PanGesture,
+  ResourceClickToken,
+  ViewportGesture,
+  ViewportPreparation,
+} from './types';
+
+function hasReachedDragThreshold(deltaX: number, deltaY: number): boolean {
+  return Math.hypot(deltaX, deltaY) >= PAN_THRESHOLD;
+}
+
+export function advancePanGesture(
+  gesture: PanGesture,
+  position: ClientPosition,
+) {
+  const isPanning =
+    gesture.isPanning ||
+    hasReachedDragThreshold(
+      position.clientX - gesture.start.clientX,
+      position.clientY - gesture.start.clientY,
+    );
+  const previous = gesture.isPanning ? gesture.previous : gesture.start;
+  return {
+    gesture: { ...gesture, previous: position, isPanning },
+    deltaX: isPanning ? position.clientX - previous.clientX : 0,
+    deltaY: isPanning ? position.clientY - previous.clientY : 0,
+  };
+}
+
+export function getGestureClickPoint(
+  gesture: PanGesture | null,
+  point: ScreenPoint,
+  size: ViewportSize,
+): ScreenPoint | null {
+  return gesture !== null &&
+    !gesture.isPanning &&
+    Number.isFinite(point.x) &&
+    Number.isFinite(point.y) &&
+    point.x >= 0 &&
+    point.y >= 0 &&
+    point.x < size.width &&
+    point.y < size.height
+    ? point
+    : null;
+}
+
+export function isGestureContextCurrent(
+  gesture: ViewportGesture,
+  document: DiagramDocument,
+  activeViewId: string,
+  preparation: ViewportPreparation,
+  size: ViewportSize,
+): boolean {
+  return (
+    gesture.document === document &&
+    gesture.activeViewId === activeViewId &&
+    gesture.preparation === preparation &&
+    gesture.size.width === size.width &&
+    gesture.size.height === size.height
+  );
+}
+
+export function advanceViewportGesture(
+  gesture: ViewportGesture,
+  position: ClientPosition,
+): Readonly<{ gesture: ViewportGesture; deltaX: number; deltaY: number }> {
+  if (gesture.kind === 'move')
+    return {
+      gesture: { ...gesture, previous: position },
+      deltaX: 0,
+      deltaY: 0,
+    };
+  // Keep the existing, tested accumulated-pan calculation and 4 CSS px threshold
+  const step = advancePanGesture(
+    {
+      pointerId: gesture.pointerId,
+      start: gesture.start,
+      previous: gesture.previous,
+      isPanning: gesture.kind === 'pan',
+    },
+    position,
+  );
+  if (!step.gesture.isPanning)
+    return {
+      gesture: { ...gesture, previous: position },
+      deltaX: 0,
+      deltaY: 0,
+    };
+  if (gesture.kind === 'pending' && gesture.target)
+    return {
+      gesture: {
+        ...gesture,
+        kind: 'move',
+        previous: position,
+        target: gesture.target,
+        preview: null,
+      },
+      deltaX: 0,
+      deltaY: 0,
+    };
+  return {
+    gesture: { ...gesture, kind: 'pan', target: null, previous: position },
+    deltaX: step.deltaX,
+    deltaY: step.deltaY,
+  };
+}
+
+/**
+ * Consumed by the hook before releasing capture or calling the parent.
+ * Passing the consumed (null) gesture cannot produce another request.
+ */
+export function finishViewportGesture(
+  gesture: ViewportGesture | null,
+  point: ScreenPoint,
+): Readonly<{
+  gesture: null;
+  selectionId: string | null | undefined;
+  request: MovePlacementRequest | null;
+}> {
+  if (!gesture || !isInsideViewport(point, gesture.size))
+    return { gesture: null, selectionId: undefined, request: null };
+  if (gesture.kind === 'pending') {
+    const click = getGestureClickPoint(
+      {
+        pointerId: gesture.pointerId,
+        start: gesture.start,
+        previous: gesture.previous,
+        isPanning: false,
+      },
+      point,
+      gesture.size,
+    );
+    return {
+      gesture: null,
+      selectionId: click ? (gesture.target?.placement.id ?? null) : undefined,
+      request: null,
+    };
+  }
+  const preview = gesture.kind === 'move' ? gesture.preview : null;
+  const cell = preview?.valid ? preview.cell : null;
+  const request =
+    gesture.kind === 'move' &&
+    cell &&
+    (cell.x !== gesture.target.placement.cell.x ||
+      cell.y !== gesture.target.placement.cell.y)
+      ? {
+          viewId: gesture.activeViewId,
+          placementId: gesture.target.placement.id,
+          cell: { x: cell.x, y: cell.y },
+        }
+      : null;
+  return { gesture: null, selectionId: undefined, request };
+}
+
+export function advanceResourceDrag(
+  start: ClientPosition,
+  point: ClientPosition,
+  wasDragging: boolean,
+): boolean {
+  return (
+    wasDragging ||
+    hasReachedDragThreshold(
+      point.clientX - start.clientX,
+      point.clientY - start.clientY,
+    )
+  );
+}
+
+/**
+ * A consumed attempt cannot yield another intent. The coordinator consumes its
+ * capture/gesture before notifying App, just as this pure result consumes attempt.
+ */
+export function finishInsertionAttempt(
+  attempt: Readonly<{ resourceId: string }> | null,
+  preview: InsertionPreview | null,
+  eligible: boolean,
+) {
+  const intent =
+    attempt &&
+    eligible &&
+    preview?.status === 'ready' &&
+    preview.resourceId === attempt.resourceId
+      ? {
+          resourceId: attempt.resourceId,
+          cell: { x: preview.cell.x, y: preview.cell.y },
+        }
+      : null;
+  return { attempt: null, intent };
+}
+
+/**
+ * Only the click belonging to the consumed pointer gesture is suppressed.
+ * Keyboard/assistive clicks are not blocked by a leftover pointer token.
+ */
+export function consumeResourceClick(
+  token: ResourceClickToken | null,
+  resourceId: string,
+  event: Readonly<{ pointerId: number | null; detail: number }>,
+) {
+  const samePointer =
+    token?.resourceId === resourceId &&
+    (event.pointerId === token.pointerId ||
+      (event.pointerId === null && event.detail > 0));
+  return { allow: samePointer ? token.allow : true, token: null };
+}

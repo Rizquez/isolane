@@ -2,23 +2,13 @@
   --font-family-base: system-ui, sans-serif;
 
   --color-background: #0d1f2d;
-  --color-background-secondary: #1d2e3d;
-  --color-background-tertiary: #354656;
 
   --color-text-primary: #ffffff;
-  --color-text-secondary: #e0e0e0;
-
-  --color-primary: #0d6e6e;
-  --color-primary-hover: #4a9d9c;
-  --color-danger: #ff3d3d;
 
   --color-grid-line: #354656;
 
   --color-surface-fill: #0d6e6e;
   --color-surface-border: #4a9d9c;
-
-  --color-element-fill: #4a9d9c;
-  --color-element-border: #afffff;
 
   --color-cell-highlight: #ffe0c8;
   --color-selection-fill: #4a9d9c;
