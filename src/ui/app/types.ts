@@ -4,14 +4,14 @@ import type {
   RemovePlacementResult,
 } from "@/core/diagram/types";
 import type { GraphicCatalog } from "@/ui/resources/types";
-import type { Camera, ViewportSize } from "@/core/camera/types";
+import type { ViewportSize } from "@/core/camera/types";
 import type {
   ClientPosition,
   ViewportGesture,
   ViewportPreparation,
 } from "@/ui/components/IsometricViewport/types";
 
-export type AppOperationIssue =
+type AppOperationIssue =
   | Readonly<{
       code: "STALE_DOCUMENT" | "INVALID_CONTEXT" | "IDENTIFIERS_UNAVAILABLE";
       message: string;
@@ -54,8 +54,6 @@ export type EditorGesture =
       kind: "panel-pending" | "panel-drag";
       pointerId: number;
       start: ClientPosition;
-      previous: ClientPosition;
       context: InsertionContext;
-      camera: Camera;
       size: ViewportSize;
     }>;

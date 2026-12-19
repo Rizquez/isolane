@@ -11,7 +11,7 @@ import { getProjectedCellCorners } from "@/core/geometry/domain.ts";
 import type { ScreenPoint } from "@/core/geometry/types.ts";
 import { ZOOM_SENSITIVITY } from "../constants.ts";
 import type { ClientPosition } from "../types.ts";
-import { clientToScreen, normalizeWheelDelta } from "../utils.ts";
+import { clientToScreen, normalizeWheelDelta } from "../navigation";
 
 export function useIsometricViewport() {
   const containerRef = useRef<HTMLDivElement>(null);

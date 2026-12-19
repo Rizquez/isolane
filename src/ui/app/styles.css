@@ -40,11 +40,11 @@
   font-size: 0.875rem;
   overflow-wrap: anywhere;
 }
-.isolane-app.is-resource-dragging .resource-panel-button {
-  cursor: copy;
+.isolane-app.is-resource-dragging {
+  --resource-panel-cursor: copy;
 }
-.isolane-app.is-resource-dragging.has-invalid-insertion .resource-panel-button {
-  cursor: not-allowed;
+.isolane-app.is-resource-dragging.has-invalid-insertion {
+  --resource-panel-cursor: not-allowed;
 }
 @media (max-width: 40rem) {
   .isolane-app {

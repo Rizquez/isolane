@@ -9,7 +9,55 @@ import type {
   CreateElementPlacementResult,
   RemovePlacementRequest,
   RemovePlacementResult,
+  VisualSurface,
 } from "./types";
+
+function isBlankId(id: string): boolean {
+  return id.trim().length === 0;
+}
+
+function validateId(
+  id: string,
+  path: string,
+  issues: DiagramIssue[],
+  ids?: Set<string>,
+): boolean {
+  if (isBlankId(id)) {
+    issues.push({ code: "INVALID_ID", path });
+    return false;
+  }
+  if (ids?.has(id)) {
+    issues.push({ code: "DUPLICATE_ID", path });
+  }
+  ids?.add(id);
+  return true;
+}
+
+function validateReference(
+  id: string,
+  path: string,
+  ids: ReadonlySet<string>,
+  issues: DiagramIssue[],
+): void {
+  if (validateId(id, path, issues) && !ids.has(id)) {
+    issues.push({ code: "MISSING_REFERENCE", path });
+  }
+}
+
+function validateSurface(
+  surface: VisualSurface,
+  path: string,
+  ids: Set<string>,
+  issues: DiagramIssue[],
+): void {
+  validateId(surface.id, `${path}.id`, issues, ids);
+  try {
+    getRectangleCorners(surface.rectangle);
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    issues.push({ code: "INVALID_RECTANGLE", path: `${path}.rectangle` });
+  }
+}
 
 function validateCell(cell: Cell, path: string): DiagramIssue[] {
   const issues: DiagramIssue[] = [];
@@ -17,6 +65,40 @@ function validateCell(cell: Cell, path: string): DiagramIssue[] {
     if (!Number.isSafeInteger(cell[axis]))
       issues.push({ code: "INVALID_CELL", path: `${path}.${axis}` });
   }
+  return issues;
+}
+
+function validateCreationRequest(
+  document: DiagramDocument,
+  request: CreateElementPlacementRequest,
+): DiagramIssue[] {
+  const issues: DiagramIssue[] = [];
+  const identities = [
+    {
+      id: request.elementId,
+      path: "$.elementId",
+    },
+    {
+      id: request.placementId,
+      path: "$.placementId",
+    },
+  ];
+  for (const { id, path } of identities) validateId(id, path, issues);
+  if (
+    !isBlankId(request.elementId) &&
+    document.elements.some((entry) => entry.id === request.elementId)
+  )
+    issues.push({ code: "DUPLICATE_ID", path: "$.elementId" });
+  if (
+    !isBlankId(request.placementId) &&
+    document.views.some((entry) =>
+      entry.placements.some(
+        (placement) => placement.id === request.placementId,
+      ),
+    )
+  )
+    issues.push({ code: "DUPLICATE_ID", path: "$.placementId" });
+  issues.push(...validateCell(request.cell, "$.cell"));
   return issues;
 }
 
@@ -30,60 +112,47 @@ export function validateDiagram(
   const placementIds = new Set<string>();
   const surfaceIds = new Set<string>();
 
-  function validateId(id: string, path: string, ids?: Set<string>): boolean {
-    if (id.trim().length === 0) {
-      issues.push({ code: "INVALID_ID", path });
-      return false;
-    }
-    if (ids?.has(id)) {
-      issues.push({ code: "DUPLICATE_ID", path });
-    }
-    ids?.add(id);
-    return true;
-  }
-
-  function validateReference(id: string, path: string, ids: Set<string>): void {
-    if (validateId(id, path) && !ids.has(id)) {
-      issues.push({ code: "MISSING_REFERENCE", path });
-    }
-  }
-
-  validateId(document.id, "$.id");
+  validateId(document.id, "$.id", issues);
   document.resources.forEach((resource, index) => {
-    validateId(resource.id, `$.resources[${index}].id`, resourceIds);
+    validateId(resource.id, `$.resources[${index}].id`, issues, resourceIds);
   });
   document.elements.forEach((element, index) => {
     const path = `$.elements[${index}]`;
-    validateId(element.id, `${path}.id`, elementIds);
-    validateReference(element.resourceId, `${path}.resourceId`, resourceIds);
+    validateId(element.id, `${path}.id`, issues, elementIds);
+    validateReference(
+      element.resourceId,
+      `${path}.resourceId`,
+      resourceIds,
+      issues,
+    );
   });
   document.views.forEach((view, viewIndex) => {
     const viewPath = `$.views[${viewIndex}]`;
-    validateId(view.id, `${viewPath}.id`, viewIds);
+    validateId(view.id, `${viewPath}.id`, issues, viewIds);
     view.placements.forEach((placement, index) => {
       const path = `${viewPath}.placements[${index}]`;
-      validateId(placement.id, `${path}.id`, placementIds);
-      validateReference(placement.elementId, `${path}.elementId`, elementIds);
+      validateId(placement.id, `${path}.id`, issues, placementIds);
+      validateReference(
+        placement.elementId,
+        `${path}.elementId`,
+        elementIds,
+        issues,
+      );
       issues.push(...validateCell(placement.cell, `${path}.cell`));
     });
     view.surfaces.forEach((surface, index) => {
       const path = `${viewPath}.surfaces[${index}]`;
-      validateId(surface.id, `${path}.id`, surfaceIds);
-      try {
-        getRectangleCorners(surface.rectangle);
-      } catch (error) {
-        if (!(error instanceof RangeError)) throw error;
-        issues.push({ code: "INVALID_RECTANGLE", path: `${path}.rectangle` });
-      }
+      validateSurface(surface, path, surfaceIds, issues);
     });
   });
 
   return issues;
 }
 
-/** Destination diagnostics use the requested placement's document path,
- * $.views[viewIndex].placements[placementIndex].cell.x (or .y).
- * Input document diagnostics retain validateDiagram's original paths.
+/** 
+ * Destination diagnostics use the requested placement's document path, 
+ * $.views[viewIndex].placements[placementIndex].cell.x (or .y). Input 
+ * document diagnostics retain validateDiagram's original paths.
  */
 export function movePlacement(
   document: DiagramDocument,
@@ -133,7 +202,8 @@ export function movePlacement(
   };
 }
 
-/** invalid-request paths are rooted in the request, not the document.
+/** 
+ * invalid-request paths are rooted in the request, not the document.
  * Document diagnostics retain validateDiagram's original paths.
  */
 export function createElementPlacement(
@@ -150,34 +220,7 @@ export function createElementPlacement(
   );
   if (!resource)
     return { status: "missing-resource", resourceId: request.resourceId };
-  const issues: DiagramIssue[] = [];
-  const identities = [
-    {
-      id: request.elementId,
-      path: "$.elementId",
-    },
-    {
-      id: request.placementId,
-      path: "$.placementId",
-    },
-  ];
-  for (const { id, path } of identities)
-    if (id.trim().length === 0) issues.push({ code: "INVALID_ID", path });
-  if (
-    request.elementId.trim().length > 0 &&
-    document.elements.some((entry) => entry.id === request.elementId)
-  )
-    issues.push({ code: "DUPLICATE_ID", path: "$.elementId" });
-  if (
-    request.placementId.trim().length > 0 &&
-    document.views.some((entry) =>
-      entry.placements.some(
-        (placement) => placement.id === request.placementId,
-      ),
-    )
-  )
-    issues.push({ code: "DUPLICATE_ID", path: "$.placementId" });
-  issues.push(...validateCell(request.cell, "$.cell"));
+  const issues = validateCreationRequest(document, request);
   if (issues.length) return { status: "invalid-request", issues };
   const element = {
     id: request.elementId,

@@ -16,7 +16,7 @@ export const GRAPHIC_CATALOG: GraphicCatalog = new Map(
   resources.map((resource) => [resource.id, resource.graphic]),
 );
 
-// The document receives only its existing domain contract, never UI metadata.
+// The document receives only its existing domain contract, never UI metadata
 export const DOCUMENT_RESOURCES: readonly GraphicResource[] = resources.map(
   ({ id, name }) => ({ id, name }),
 );

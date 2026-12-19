@@ -22,7 +22,7 @@ import type {
   IsometricResourceGraphic,
 } from "@/ui/resources/types";
 
-export type ViewportNavigation = Readonly<{
+type ViewportNavigation = Readonly<{
   containerRef: RefObject<HTMLDivElement | null>;
   camera: Camera;
   size: ViewportSize;
@@ -117,7 +117,7 @@ export type ViewportGraphicIssue = Readonly<{
   message: string;
 }>;
 
-export type ViewportGeometryIssue = Readonly<{
+type ViewportGeometryIssue = Readonly<{
   code: "GEOMETRY_ERROR";
   path: string;
   targetId: string;
@@ -151,7 +151,12 @@ export type PanGesture = Readonly<{
   start: ClientPosition;
   previous: ClientPosition;
   isPanning: boolean;
-  clickCancelled: boolean;
+}>;
+
+export type ResourceClickToken = Readonly<{
+  resourceId: string;
+  pointerId: number;
+  allow: boolean;
 }>;
 
 export type PlacementPreparation =

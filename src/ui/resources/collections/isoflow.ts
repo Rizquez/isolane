@@ -2,7 +2,7 @@ import { ISOFLOW_ICON_BASE_URL } from "../constants";
 import type { GraphicCollection } from "../types";
 
 // Original viewBox dimensions and estimated calibrations are documented in
-// public/assets/isoflow/PROVENANCE.md. Keep the approved legacy values intact.
+// public/assets/isoflow/PROVENANCE.md. Keep the approved legacy values intact
 export const ISOFLOW_COLLECTION: GraphicCollection = {
   id: "isoflow",
   name: "Isoflow",

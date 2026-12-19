@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { CreateElementPlacementRequest } from "@/core/diagram/types";
 import type { Cell } from "@/core/geometry/types";
 import { IsometricViewport } from "@/ui/components/IsometricViewport";
 import { ResourcePanel } from "@/ui/components/ResourcePanel";
@@ -15,6 +16,41 @@ import {
 import type { AppState, InsertionContext } from "./types";
 import type { ViewportPreparation } from "@/ui/components/IsometricViewport/types";
 import "./styles.css";
+
+function clearInsertionState(current: AppState): AppState {
+  return current.activeResourceId === null && current.operationIssue === null
+    ? current
+    : { ...current, activeResourceId: null, operationIssue: null };
+}
+
+function createPlacementRequest(
+  cell: Cell,
+  context: InsertionContext,
+): CreateElementPlacementRequest {
+  // Randomness is deliberately outside React's repeatable state updater
+  const elementId = globalThis.crypto.randomUUID();
+  const placementId = globalThis.crypto.randomUUID();
+  return {
+    viewId: context.viewId,
+    resourceId: context.resourceId,
+    elementId,
+    placementId,
+    cell,
+  };
+}
+
+function formatOperationIssue(
+  issue: AppState["operationIssue"],
+): string | null {
+  if (!issue) return null;
+  if ("message" in issue) return issue.message;
+  const message = `Could not complete the operation: ${issue.result.status}.`;
+  if (!("issues" in issue.result)) return message;
+  const details = issue.result.issues
+    .map((item) => item.code + ": " + item.path)
+    .join("; ");
+  return `${message} ${details}`;
+}
 
 function App() {
   const [state, setState] = useState<AppState>({
@@ -61,16 +97,7 @@ function App() {
       cell,
     );
     if (preview.status !== "ready") return;
-    // Randomness is deliberately outside React's repeatable state updater.
-    const elementId = globalThis.crypto.randomUUID();
-    const placementId = globalThis.crypto.randomUUID();
-    const request = {
-      viewId: context.viewId,
-      resourceId: context.resourceId,
-      elementId,
-      placementId,
-      cell,
-    };
+    const request = createPlacementRequest(cell, context);
     setState((current) =>
       applyCreation(
         current,
@@ -113,18 +140,8 @@ function App() {
         activeResourceId: current.activeResourceId === id ? null : id,
         operationIssue: null,
       })),
-    onCancelInsertion: () =>
-      setState((current) =>
-        current.activeResourceId === null && current.operationIssue === null
-          ? current
-          : { ...current, activeResourceId: null, operationIssue: null },
-      ),
-    onContextChange: () =>
-      setState((current) =>
-        current.activeResourceId === null && current.operationIssue === null
-          ? current
-          : { ...current, activeResourceId: null, operationIssue: null },
-      ),
+    onCancelInsertion: () => setState(clearInsertionState),
+    onContextChange: () => setState(clearInsertionState),
     onMove: (request, expected) =>
       setState((current) =>
         applyMovement(current, request, expected, DEMO_ACTIVE_VIEW_ID),
@@ -135,12 +152,7 @@ function App() {
         applyRemoval(current, request, expected, DEMO_ACTIVE_VIEW_ID),
       ),
   });
-  const issue = state.operationIssue;
-  const issueText = issue
-    ? "message" in issue
-      ? issue.message
-      : `Could not complete the operation: ${issue.result.status}.${"issues" in issue.result ? " " + issue.result.issues.map((item) => item.code + ": " + item.path).join("; ") : ""}`
-    : null;
+  const issueText = formatOperationIssue(state.operationIssue);
   return (
     <main
       ref={rootRef}

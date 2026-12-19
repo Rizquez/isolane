@@ -11,15 +11,13 @@ import type {
   FlatIconGraphic,
 } from "@/ui/resources/types";
 import { invalidGraphicFields } from "@/ui/resources/utils";
-import { PAN_THRESHOLD } from "./constants";
-import { isInsideViewport } from "./movement";
+import { isInsideViewport } from "./navigation";
 import type {
-  ClientPosition,
   InsertionDrawing,
   InsertionPreview,
   PreparedPlacement,
 } from "./types";
-import { compareCellDepth, prepareGraphicAtCell } from "./utils";
+import { compareCellDepth, prepareGraphicAtCell } from "./graphics";
 
 export function getInsertionCell(
   point: ScreenPoint,
@@ -93,58 +91,4 @@ export function interleaveInsertionPreview(
     { kind: "insertion", preview },
     ...placements.slice(insertionIndex),
   ];
-}
-
-export function advanceResourceDrag(
-  start: ClientPosition,
-  point: ClientPosition,
-  wasDragging: boolean,
-): boolean {
-  return (
-    wasDragging ||
-    Math.hypot(point.clientX - start.clientX, point.clientY - start.clientY) >=
-      PAN_THRESHOLD
-  );
-}
-
-/** A consumed attempt cannot yield another intent. The coordinator consumes its
- * capture/gesture before notifying App, just as this pure result consumes attempt.
- */
-export function finishInsertionAttempt(
-  attempt: Readonly<{ resourceId: string }> | null,
-  preview: InsertionPreview | null,
-  eligible: boolean,
-) {
-  const intent =
-    attempt &&
-    eligible &&
-    preview?.status === "ready" &&
-    preview.resourceId === attempt.resourceId
-      ? {
-          resourceId: attempt.resourceId,
-          cell: { x: preview.cell.x, y: preview.cell.y },
-        }
-      : null;
-  return { attempt: null, intent };
-}
-
-export type ResourceClickToken = Readonly<{
-  resourceId: string;
-  pointerId: number;
-  allow: boolean;
-}>;
-
-/** Only the click belonging to the consumed pointer gesture is suppressed.
- * Keyboard/assistive clicks are not blocked by a leftover pointer token.
- */
-export function consumeResourceClick(
-  token: ResourceClickToken | null,
-  resourceId: string,
-  event: Readonly<{ pointerId: number | null; detail: number }>,
-) {
-  const samePointer =
-    token?.resourceId === resourceId &&
-    (event.pointerId === token.pointerId ||
-      (event.pointerId === null && event.detail > 0));
-  return { allow: samePointer ? token.allow : true, token: null };
 }
