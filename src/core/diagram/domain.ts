@@ -1,5 +1,5 @@
 import { getRectangleCorners } from '@/core/geometry/domain';
-import type { Cell } from '@/core/geometry/types';
+import type { Cell, LogicalRectangle } from '@/core/geometry/types';
 import type {
   DiagramDocument,
   DiagramIssue,
@@ -10,6 +10,10 @@ import type {
   RemovePlacementRequest,
   RemovePlacementResult,
   VisualSurface,
+  CreateSurfaceRequest,
+  CreateSurfaceResult,
+  RemoveSurfaceRequest,
+  RemoveSurfaceResult,
 } from './types';
 
 function isBlankId(id: string): boolean {
@@ -44,6 +48,19 @@ function validateReference(
   }
 }
 
+function validateRectangle(
+  source: Readonly<{ rectangle: LogicalRectangle }>,
+  path: string,
+  issues: DiagramIssue[],
+): void {
+  try {
+    getRectangleCorners(source.rectangle);
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    issues.push({ code: 'INVALID_RECTANGLE', path });
+  }
+}
+
 function validateSurface(
   surface: VisualSurface,
   path: string,
@@ -51,12 +68,7 @@ function validateSurface(
   issues: DiagramIssue[],
 ): void {
   validateId(surface.id, `${path}.id`, issues, ids);
-  try {
-    getRectangleCorners(surface.rectangle);
-  } catch (error) {
-    if (!(error instanceof RangeError)) throw error;
-    issues.push({ code: 'INVALID_RECTANGLE', path: `${path}.rectangle` });
-  }
+  validateRectangle(surface, `${path}.rectangle`, issues);
 }
 
 function validateCell(cell: Cell, path: string): DiagramIssue[] {
@@ -272,6 +284,88 @@ export function removePlacement(
           ? {
               ...view,
               placements: view.placements.filter((item) => item !== placement),
+            }
+          : entry,
+      ),
+    },
+  };
+}
+
+/**
+ * Precedence: document, view, request identity, global surface uniqueness,
+ * rectangle. Request diagnostics use $.surfaceId and $.rectangle.
+ */
+export function createSurface(
+  document: DiagramDocument,
+  request: CreateSurfaceRequest,
+): CreateSurfaceResult {
+  const issues = validateDiagram(document);
+  if (issues.length) return { status: 'invalid-document', issues };
+  const view = document.views.find((entry) => entry.id === request.viewId);
+  if (!view) return { status: 'missing-view', viewId: request.viewId };
+  const requestIssues: DiagramIssue[] = [];
+  if (!validateId(request.surfaceId, '$.surfaceId', requestIssues))
+    return { status: 'invalid-id', issues: requestIssues };
+  if (
+    document.views.some((entry) =>
+      entry.surfaces.some((surface) => surface.id === request.surfaceId),
+    )
+  ) {
+    return {
+      status: 'duplicate-id',
+      issues: [{ code: 'DUPLICATE_ID', path: '$.surfaceId' }],
+    };
+  }
+  validateRectangle(request, '$.rectangle', requestIssues);
+  if (requestIssues.length)
+    return { status: 'invalid-rectangle', issues: requestIssues };
+  const { position, width, depth } = request.rectangle;
+  const surface: VisualSurface = {
+    id: request.surfaceId,
+    rectangle: {
+      position: { space: 'logical', x: position.x, y: position.y },
+      width,
+      depth,
+    },
+  };
+  return {
+    status: 'created',
+    document: {
+      ...document,
+      views: document.views.map((entry) =>
+        entry === view
+          ? { ...view, surfaces: [...view.surfaces, surface] }
+          : entry,
+      ),
+    },
+  };
+}
+
+/** Precedence: document, view, surface lookup; never remove a model entity. */
+export function removeSurface(
+  document: DiagramDocument,
+  request: RemoveSurfaceRequest,
+): RemoveSurfaceResult {
+  const issues = validateDiagram(document);
+  if (issues.length) return { status: 'invalid-document', issues };
+  const view = document.views.find((entry) => entry.id === request.viewId);
+  if (!view) return { status: 'missing-view', viewId: request.viewId };
+  const surface = view.surfaces.find((entry) => entry.id === request.surfaceId);
+  if (!surface)
+    return {
+      status: 'missing-surface',
+      viewId: request.viewId,
+      surfaceId: request.surfaceId,
+    };
+  return {
+    status: 'removed',
+    document: {
+      ...document,
+      views: document.views.map((entry) =>
+        entry === view
+          ? {
+              ...view,
+              surfaces: view.surfaces.filter((entry) => entry !== surface),
             }
           : entry,
       ),

@@ -1,6 +1,10 @@
 import { useState } from 'react';
-import type { CreateElementPlacementRequest } from '@/core/diagram/types';
-import type { Cell } from '@/core/geometry/types';
+import type { Dispatch, SetStateAction } from 'react';
+import type {
+  CreateSurfaceRequest,
+  CreateElementPlacementRequest,
+} from '@/core/diagram/types';
+import type { Cell, LogicalRectangle } from '@/core/geometry/types';
 import { IsometricViewport } from '@/ui/components/IsometricViewport';
 import { ResourcePanel } from '@/ui/components/ResourcePanel';
 import { isSameSelection } from '@/ui/components/IsometricViewport/selection';
@@ -13,15 +17,19 @@ import {
   applyMovement,
   applyRemoval,
   isCreationContextCurrent,
+  isSurfaceCreationContextCurrent,
+  applySurfaceCreation,
+  toggleTool,
 } from './updates';
-import type { AppState, InsertionContext } from './types';
+import type { AppState, CreationContext, InsertionContext } from './types';
 import type { ViewportPreparation } from '@/ui/components/IsometricViewport/types';
+import { getRemovalLabel } from './interaction';
 import './styles.css';
 
-function clearInsertionState(current: AppState): AppState {
-  return current.activeResourceId === null && current.operationIssue === null
+function clearToolState(current: AppState): AppState {
+  return current.tool === null && current.operationIssue === null
     ? current
-    : { ...current, activeResourceId: null, operationIssue: null };
+    : { ...current, tool: null, operationIssue: null };
 }
 
 function createPlacementRequest(
@@ -53,11 +61,60 @@ function formatOperationIssue(
   return `${message} ${details}`;
 }
 
+function submitSurfaceCreation(
+  rectangle: LogicalRectangle,
+  context: CreationContext,
+  preparation: ViewportPreparation,
+  state: AppState,
+  creationAvailable: boolean,
+  setState: Dispatch<SetStateAction<AppState>>,
+): void {
+  if (
+    !isSurfaceCreationContextCurrent(
+      state,
+      context,
+      DEMO_ACTIVE_VIEW_ID,
+      GRAPHIC_CATALOG,
+      preparation,
+    )
+  )
+    return;
+  if (
+    !creationAvailable ||
+    typeof globalThis.crypto?.randomUUID !== 'function'
+  ) {
+    setState((current) => ({
+      ...current,
+      operationIssue: {
+        code: 'IDENTIFIERS_UNAVAILABLE',
+        message:
+          'Creating surfaces requires a secure context with crypto.randomUUID available.',
+      },
+    }));
+    return;
+  }
+  const request: CreateSurfaceRequest = {
+    viewId: context.viewId,
+    surfaceId: globalThis.crypto.randomUUID(),
+    rectangle,
+  };
+  setState((current) =>
+    applySurfaceCreation(
+      current,
+      request,
+      context,
+      DEMO_ACTIVE_VIEW_ID,
+      GRAPHIC_CATALOG,
+      preparation,
+    ),
+  );
+}
+
 function App() {
   const [state, setState] = useState<AppState>({
     document: DEMO_DOCUMENT,
     selection: null,
-    activeResourceId: null,
+    tool: null,
     operationIssue: null,
   });
   const creationAvailable =
@@ -135,19 +192,23 @@ function App() {
           ? current
           : { ...current, selection, operationIssue: null },
       ),
-    onResourceChange: (id) =>
-      setState((current) => ({
-        ...current,
-        activeResourceId: current.activeResourceId === id ? null : id,
-        operationIssue: null,
-      })),
-    onCancelInsertion: () => setState(clearInsertionState),
-    onContextChange: () => setState(clearInsertionState),
+    onToolChange: (tool) => setState((current) => toggleTool(current, tool)),
+    onCancelTool: () => setState(clearToolState),
+    onContextChange: () => setState(clearToolState),
     onMove: (request, expected) =>
       setState((current) =>
         applyMovement(current, request, expected, DEMO_ACTIVE_VIEW_ID),
       ),
     onCreate,
+    onCreateSurface: (rectangle, context, preparation) =>
+      submitSurfaceCreation(
+        rectangle,
+        context,
+        preparation,
+        state,
+        creationAvailable,
+        setState,
+      ),
     onRemove: (request, expected) =>
       setState((current) =>
         applyRemoval(current, request, expected, DEMO_ACTIVE_VIEW_ID),
@@ -176,18 +237,30 @@ function App() {
         />
         {!creationAvailable && (
           <p className="app-operation-issue" role="status">
-            Cannot add resources: crypto.randomUUID is unavailable or the
-            context is not secure. You can still navigate, select, move and
-            remove placements.
+            Cannot create surfaces or add resources: crypto.randomUUID is
+            unavailable or the context is not secure. You can still navigate,
+            select entities, move placements and remove selections.
           </p>
         )}
+        <button
+          type="button"
+          className="app-surface-tool"
+          data-surface-tool
+          aria-pressed={state.tool?.kind === 'surface'}
+          disabled={!creationAvailable || preparation.status !== 'ready'}
+          onClick={() =>
+            setState((current) => toggleTool(current, { kind: 'surface' }))
+          }
+        >
+          Add surface
+        </button>
         <button
           type="button"
           className="app-delete"
           disabled={!canRemove}
           onClick={requestRemoval}
         >
-          Remove placement
+          {getRemovalLabel(state.selection)}
         </button>
         {issueText && (
           <p className="app-operation-issue" role="alert">

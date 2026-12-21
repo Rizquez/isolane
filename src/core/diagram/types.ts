@@ -92,3 +92,29 @@ export type RemovePlacementResult =
       viewId: string;
       placementId: string;
     }>;
+
+export type CreateSurfaceRequest = Readonly<{
+  viewId: string;
+  surfaceId: string;
+  rectangle: LogicalRectangle;
+}>;
+
+export type CreateSurfaceResult =
+  | Readonly<{ status: 'created'; document: DiagramDocument }>
+  | Readonly<{ status: 'invalid-document'; issues: readonly DiagramIssue[] }>
+  | Readonly<{ status: 'missing-view'; viewId: string }>
+  | Readonly<{
+      status: 'invalid-id' | 'duplicate-id' | 'invalid-rectangle';
+      issues: readonly DiagramIssue[];
+    }>;
+
+export type RemoveSurfaceRequest = Readonly<{
+  viewId: string;
+  surfaceId: string;
+}>;
+
+export type RemoveSurfaceResult =
+  | Readonly<{ status: 'removed'; document: DiagramDocument }>
+  | Readonly<{ status: 'invalid-document'; issues: readonly DiagramIssue[] }>
+  | Readonly<{ status: 'missing-view'; viewId: string }>
+  | Readonly<{ status: 'missing-surface'; viewId: string; surfaceId: string }>;

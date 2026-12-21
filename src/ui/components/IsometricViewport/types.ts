@@ -8,6 +8,7 @@ import type {
 } from '@/core/diagram/types';
 import type {
   Cell,
+  LogicalRectangle,
   ProjectedPoint,
   ProjectedRectangleCorners,
   ScreenPoint,
@@ -46,6 +47,8 @@ export type IsometricViewportProps = Readonly<{
   isPanning: boolean;
   isMoving: boolean;
   invalidDestination: boolean;
+  surfaceCreationActive: boolean;
+  surfacePreview: SurfacePreview | null;
   insertionActive: boolean;
   insertionPreview: InsertionPreview | null;
   onPointerDown: (event: PointerEvent<HTMLDivElement>) => void;
@@ -237,4 +240,28 @@ export type InsertionPreview = InsertionPreviewSource &
 export type InsertionDrawing = Readonly<{
   kind: 'insertion';
   preview: Extract<InsertionPreview, { status: 'ready' }>;
+}>;
+
+export type EditorTool =
+  | Readonly<{ kind: 'resource'; resourceId: string }>
+  | Readonly<{ kind: 'surface' }>
+  | null;
+
+export type SurfacePreview = Readonly<{
+  start: Cell | null;
+  end: Cell | null;
+}> &
+  (
+    | Readonly<{ status: 'ready'; rectangle: LogicalRectangle; points: string }>
+    | Readonly<{ status: 'invalid' }>
+  );
+
+export type SurfaceDrawingGesture = Readonly<{
+  kind: 'surface-pending' | 'surface-drag';
+  pointerId: number;
+  start: ClientPosition;
+  startCell: Cell | null;
+  camera: Camera;
+  size: ViewportSize;
+  preview: SurfacePreview | null;
 }>;

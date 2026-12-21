@@ -7,7 +7,10 @@ import type {
   ModelElement,
 } from '@/core/diagram/types';
 import { getProjectedRectangleCorners } from '@/core/geometry/domain.ts';
-import type { ProjectedRectangleCorners } from '@/core/geometry/types.ts';
+import type {
+  LogicalRectangle,
+  ProjectedRectangleCorners,
+} from '@/core/geometry/types.ts';
 import type {
   FlatIconGraphic,
   GraphicCatalog,
@@ -106,6 +109,26 @@ function getGraphicIssues(
   return invalidGraphics;
 }
 
+export function prepareSurfaceRectangle(
+  source: Readonly<{ rectangle: LogicalRectangle }>,
+):
+  | Readonly<{
+      status: 'ready';
+      corners: ProjectedRectangleCorners;
+      points: string;
+    }>
+  | Readonly<{ status: 'geometry-error'; message: string }> {
+  let corners: ProjectedRectangleCorners;
+  try {
+    corners = getProjectedRectangleCorners(source.rectangle);
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    return { status: 'geometry-error', message: error.message };
+  }
+  // Serialization remains outside the expected Geometry error boundary.
+  return { status: 'ready', corners, points: serializeSvgPoints(corners) };
+}
+
 function prepareSurfaces(
   view: DiagramView,
   viewIndex: number,
@@ -114,11 +137,8 @@ function prepareSurfaces(
   | Extract<ViewportPreparation, { status: 'geometry-error' }> {
   const surfaces: PreparedSurface[] = [];
   for (const [index, surface] of view.surfaces.entries()) {
-    let corners: ProjectedRectangleCorners;
-    try {
-      corners = getProjectedRectangleCorners(surface.rectangle);
-    } catch (error) {
-      if (!(error instanceof RangeError)) throw error;
+    const result = prepareSurfaceRectangle(surface);
+    if (result.status !== 'ready')
       return {
         status: 'geometry-error',
         issues: [
@@ -126,12 +146,11 @@ function prepareSurfaces(
             code: 'GEOMETRY_ERROR',
             path: `$.views[${viewIndex}].surfaces[${index}].rectangle`,
             targetId: surface.id,
-            message: error.message,
+            message: result.message,
           },
         ],
       };
-    }
-    surfaces.push({ surface, points: serializeSvgPoints(corners) });
+    surfaces.push({ surface, points: result.points });
   }
   return { status: 'ready', surfaces };
 }

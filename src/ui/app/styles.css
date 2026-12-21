@@ -17,7 +17,8 @@
   color: CanvasText;
   background: var(--color-background);
 }
-.app-delete {
+.app-delete,
+.app-surface-tool {
   flex-shrink: 0;
   padding: 0.6rem;
   border: 1px solid var(--color-grid-line);
@@ -27,11 +28,13 @@
   font: inherit;
   cursor: pointer;
 }
-.app-delete:disabled {
+.app-delete:disabled,
+.app-surface-tool:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
-.app-delete:focus-visible {
+.app-delete:focus-visible,
+.app-surface-tool:focus-visible {
   outline: 2px solid var(--color-selection-border);
   outline-offset: 2px;
 }
@@ -61,4 +64,9 @@
     align-self: flex-start;
     margin-top: 0;
   }
+}
+
+.app-surface-tool[aria-pressed='true'] {
+  border-color: var(--color-selection-border);
+  color: var(--color-selection-border);
 }

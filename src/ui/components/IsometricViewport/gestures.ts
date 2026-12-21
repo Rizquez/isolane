@@ -3,7 +3,7 @@ import type {
   DiagramDocument,
   MovePlacementRequest,
 } from '@/core/diagram/types';
-import type { ScreenPoint } from '@/core/geometry/types';
+import type { LogicalRectangle, ScreenPoint } from '@/core/geometry/types';
 import { PAN_THRESHOLD } from './constants';
 import { isInsideViewport } from './navigation';
 import type {
@@ -12,6 +12,7 @@ import type {
   InsertionPreview,
   PanGesture,
   ResourceClickToken,
+  SurfaceDrawingGesture,
   ViewportGesture,
   ViewportPreparation,
 } from './types';
@@ -226,4 +227,30 @@ export function consumeResourceClick(
     (event.pointerId === token.pointerId ||
       (event.pointerId === null && event.detail > 0));
   return { allow: samePointer ? token.allow : true, token: null };
+}
+
+export function advanceSurfaceGesture(
+  gesture: SurfaceDrawingGesture,
+  position: ClientPosition,
+): SurfaceDrawingGesture {
+  const dragging =
+    gesture.kind === 'surface-drag' ||
+    hasReachedDragThreshold(
+      position.clientX - gesture.start.clientX,
+      position.clientY - gesture.start.clientY,
+    );
+  return { ...gesture, kind: dragging ? 'surface-drag' : 'surface-pending' };
+}
+
+export function finishSurfaceGesture(
+  gesture: SurfaceDrawingGesture | null,
+  point: ScreenPoint,
+): Readonly<{ gesture: null; rectangle: LogicalRectangle | null }> {
+  const rectangle =
+    gesture?.kind === 'surface-drag' &&
+    isInsideViewport(point, gesture.size) &&
+    gesture.preview?.status === 'ready'
+      ? gesture.preview.rectangle
+      : null;
+  return { gesture: null, rectangle };
 }

@@ -128,3 +128,15 @@
   cursor: default;
   user-select: text;
 }
+
+.isometric-viewport.is-drawing-surface {
+  cursor: crosshair;
+}
+.isometric-viewport.is-drawing-surface.has-invalid-destination {
+  cursor: not-allowed;
+}
+.viewport-surface-preview {
+  stroke: var(--color-selection-border);
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}

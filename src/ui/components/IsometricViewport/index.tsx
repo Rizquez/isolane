@@ -60,7 +60,12 @@ function getViewportStatusMessage(
   isMoving: boolean,
   selectedPlacement: IsometricViewportProps['selectedPlacement'],
   selectedSurface: IsometricViewportProps['selectedSurface'],
+  surfaceCreationActive: boolean,
 ): string {
+  if (surfaceCreationActive)
+    return invalidDestination
+      ? 'Invalid surface destination. The surface will not be created.'
+      : 'Surface creation mode active. Drag across cells to draw a surface. Escape cancels.';
   if (insertionActive) {
     if (invalidDestination) return 'Invalid insertion destination.';
     return 'Insertion mode active. Click a cell or cancel with Escape.';
@@ -122,6 +127,8 @@ export function IsometricViewport({
   isPanning,
   isMoving,
   invalidDestination,
+  surfaceCreationActive,
+  surfacePreview,
   insertionActive,
   insertionPreview,
   onPointerDown,
@@ -147,7 +154,7 @@ export function IsometricViewport({
   return (
     <div
       ref={containerRef}
-      className={`isometric-viewport${isPanning ? ' is-panning' : ''}${isMoving ? ' is-moving' : ''}${insertionActive ? ' is-inserting' : ''}${invalidDestination ? ' has-invalid-destination' : ''}`}
+      className={`isometric-viewport${isPanning ? ' is-panning' : ''}${isMoving ? ' is-moving' : ''}${surfaceCreationActive ? ' is-drawing-surface' : ''}${insertionActive ? ' is-inserting' : ''}${invalidDestination ? ' has-invalid-destination' : ''}`}
       role="region"
       aria-label="Isometric workspace"
       aria-describedby={instructionsId}
@@ -157,13 +164,16 @@ export function IsometricViewport({
       onPointerLeave={onPointerLeave}
     >
       <span id={instructionsId} className="viewport-instructions">
-        Click an element to select it or drag it to move it between cells. Click
-        a free area of a surface to select it. Click the background to clear the
-        selection. Activate a resource in the panel and click a cell, or drag it
-        from the panel. Remove placement, Delete or Backspace remove only the
-        selected placement. Drag surfaces or the background to pan and use the
-        wheel to zoom in or out. Escape cancels movement and clears the
-        selection.
+        Activate Add surface and drag across cells to draw a surface. A click
+        alone does not create one. Escape cancels the active tool and keeps the
+        previous selection. Click an element to select it or drag it to move it
+        between cells. Click a free area of a surface to select it. Click the
+        background to clear the selection. Activate a resource in the panel and
+        click a cell, or drag it from the panel. The contextual Remove button,
+        Delete or Backspace remove only the selected placement or surface. Drag
+        surfaces or the background to pan when Add surface is inactive, and use
+        the wheel to zoom. With no creation tool active, Escape cancels movement
+        and clears the selection.
       </span>
       <span
         className="viewport-selection-status"
@@ -176,6 +186,7 @@ export function IsometricViewport({
           isMoving,
           selectedPlacement,
           selectedSurface,
+          surfaceCreationActive,
         )}
       </span>
       {renderViewportDiagnostics(preparation)}
@@ -213,6 +224,15 @@ export function IsometricViewport({
                 vectorEffect="non-scaling-stroke"
               />
             ))}
+            {surfacePreview?.status === 'ready' && (
+              <polygon
+                className="viewport-surface viewport-surface-preview"
+                points={surfacePreview.points}
+                vectorEffect="non-scaling-stroke"
+                pointerEvents="none"
+                aria-hidden="true"
+              />
+            )}
             {insertionPreview?.status === 'ready' && (
               <polygon
                 className="viewport-insertion-cell"
@@ -228,13 +248,16 @@ export function IsometricViewport({
                 pointerEvents="none"
               />
             )}
-            {!isMoving && !insertionActive && highlightCorners && (
-              <polygon
-                className={`viewport-cell-highlight${isHoveringSelectedCell ? ' is-selected' : ''}`}
-                points={serializeSvgPoints(highlightCorners)}
-                vectorEffect="non-scaling-stroke"
-              />
-            )}
+            {!isMoving &&
+              !insertionActive &&
+              !surfaceCreationActive &&
+              highlightCorners && (
+                <polygon
+                  className={`viewport-cell-highlight${isHoveringSelectedCell ? ' is-selected' : ''}`}
+                  points={serializeSvgPoints(highlightCorners)}
+                  vectorEffect="non-scaling-stroke"
+                />
+              )}
             {drawings.map((entry) =>
               entry.kind === 'insertion' ? (
                 <g

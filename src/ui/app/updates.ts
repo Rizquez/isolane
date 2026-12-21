@@ -2,16 +2,26 @@ import {
   createElementPlacement,
   movePlacement,
   removePlacement,
+  createSurface,
+  removeSurface,
 } from '@/core/diagram/domain';
 import type {
   DiagramDocument,
   MovePlacementRequest,
   CreateElementPlacementRequest,
-  RemovePlacementRequest,
+  CreateSurfaceRequest,
 } from '@/core/diagram/types';
 import type { GraphicCatalog } from '@/ui/resources/types';
-import type { AppState, InsertionContext } from './types';
-import type { ViewportPreparation } from '@/ui/components/IsometricViewport/types';
+import type {
+  AppState,
+  InsertionContext,
+  CreationContext,
+  RemoveSelectionRequest,
+} from './types';
+import type {
+  EditorTool,
+  ViewportPreparation,
+} from '@/ui/components/IsometricViewport/types';
 
 import { isSameSelection } from '@/ui/components/IsometricViewport/selection';
 
@@ -33,14 +43,35 @@ function rejectContext(state: AppState, stale = false): AppState {
       code: stale ? 'STALE_DOCUMENT' : 'INVALID_CONTEXT',
       message: stale
         ? 'The document has changed. Retry the operation in the current view.'
-        : 'The interaction no longer matches the current resource, view or selection.',
+        : 'The interaction no longer matches the current tool, view or selection.',
     },
   };
 }
 
-export function isCreationContextCurrent(
+export function isSameTool(first: EditorTool, second: EditorTool): boolean {
+  if (first === second) return true;
+  if (first === null || second === null || first.kind !== second.kind)
+    return false;
+  return (
+    first.kind === 'surface' ||
+    (second.kind === 'resource' && first.resourceId === second.resourceId)
+  );
+}
+
+export function toggleTool(
   state: AppState,
-  context: InsertionContext,
+  tool: NonNullable<EditorTool>,
+): AppState {
+  return {
+    ...state,
+    tool: isSameTool(state.tool, tool) ? null : tool,
+    operationIssue: null,
+  };
+}
+
+function isEditorContextCurrent(
+  state: AppState,
+  context: CreationContext,
   activeViewId: string,
   catalog: GraphicCatalog,
   preparation: ViewportPreparation,
@@ -51,10 +82,42 @@ export function isCreationContextCurrent(
     context.catalog === catalog &&
     context.preparation === preparation &&
     preparation.status === 'ready' &&
-    state.activeResourceId === context.activeResourceId &&
-    isSameSelection(state.selection, context.selection) &&
+    isSameTool(state.tool, context.tool) &&
+    isSameSelection(state.selection, context.selection)
+  );
+}
+
+export function isCreationContextCurrent(
+  state: AppState,
+  context: InsertionContext,
+  activeViewId: string,
+  catalog: GraphicCatalog,
+  preparation: ViewportPreparation,
+): boolean {
+  return (
+    isEditorContextCurrent(
+      state,
+      context,
+      activeViewId,
+      catalog,
+      preparation,
+    ) &&
     (context.source === 'drag' ||
-      context.activeResourceId === context.resourceId)
+      (context.tool?.kind === 'resource' &&
+        context.tool.resourceId === context.resourceId))
+  );
+}
+
+export function isSurfaceCreationContextCurrent(
+  state: AppState,
+  context: CreationContext,
+  activeViewId: string,
+  catalog: GraphicCatalog,
+  preparation: ViewportPreparation,
+): boolean {
+  return (
+    context.tool?.kind === 'surface' &&
+    isEditorContextCurrent(state, context, activeViewId, catalog, preparation)
   );
 }
 
@@ -85,26 +148,35 @@ export function applyCreation(
   return {
     document: result.document,
     selection: { kind: 'placement', placementId: request.placementId },
-    activeResourceId: null,
+    tool: null,
     operationIssue: null,
   };
 }
 
 export function applyRemoval(
   state: AppState,
-  request: RemovePlacementRequest,
+  request: RemoveSelectionRequest,
   expectedDocument: DiagramDocument,
   activeViewId: string,
 ): AppState {
   if (state.document !== expectedDocument) return rejectContext(state, true);
   if (
     request.viewId !== activeViewId ||
-    state.selection?.kind !== 'placement' ||
-    request.placementId !== state.selection.placementId ||
-    state.activeResourceId !== null
+    state.selection === null ||
+    !isSameSelection(state.selection, request.selection) ||
+    state.tool !== null
   )
     return rejectContext(state);
-  const result = removePlacement(state.document, request);
+  const result =
+    request.selection.kind === 'placement'
+      ? removePlacement(state.document, {
+          viewId: request.viewId,
+          placementId: request.selection.placementId,
+        })
+      : removeSurface(state.document, {
+          viewId: request.viewId,
+          surfaceId: request.selection.surfaceId,
+        });
   if (result.status !== 'removed')
     return { ...state, operationIssue: { code: 'REMOVAL_REJECTED', result } };
   return {
@@ -122,7 +194,7 @@ export function applyMovement(
   activeViewId: string,
 ): AppState {
   if (state.document !== expectedDocument) return rejectContext(state, true);
-  if (request.viewId !== activeViewId || state.activeResourceId !== null)
+  if (request.viewId !== activeViewId || state.tool !== null)
     return rejectContext(state);
   const document = applyPlacementMove(
     state.document,
@@ -132,4 +204,38 @@ export function applyMovement(
   return document === state.document && state.operationIssue === null
     ? state
     : { ...state, document, operationIssue: null };
+}
+
+export function applySurfaceCreation(
+  state: AppState,
+  request: CreateSurfaceRequest,
+  context: CreationContext,
+  activeViewId: string,
+  catalog: GraphicCatalog,
+  preparation: ViewportPreparation,
+): AppState {
+  if (state.document !== context.document) return rejectContext(state, true);
+  if (
+    request.viewId !== activeViewId ||
+    !isSurfaceCreationContextCurrent(
+      state,
+      context,
+      activeViewId,
+      catalog,
+      preparation,
+    )
+  )
+    return rejectContext(state);
+  const result = createSurface(state.document, request);
+  if (result.status !== 'created')
+    return {
+      ...state,
+      operationIssue: { code: 'SURFACE_CREATION_REJECTED', result },
+    };
+  return {
+    document: result.document,
+    selection: { kind: 'surface', surfaceId: request.surfaceId },
+    tool: null,
+    operationIssue: null,
+  };
 }
