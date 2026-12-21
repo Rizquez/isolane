@@ -11,6 +11,11 @@ export type ModelElement = Readonly<{
   resourceId: string;
 }>;
 
+export type FunctionalGroup = Readonly<{
+  id: string;
+  name: string;
+}>;
+
 export type ElementPlacement = Readonly<{
   id: string;
   elementId: string;
@@ -33,6 +38,7 @@ export type DiagramDocument = Readonly<{
   id: string;
   resources: readonly GraphicResource[];
   elements: readonly ModelElement[];
+  groups: readonly FunctionalGroup[];
   views: readonly DiagramView[];
 }>;
 
@@ -42,7 +48,8 @@ export type DiagramIssue = Readonly<{
     | 'DUPLICATE_ID'
     | 'MISSING_REFERENCE'
     | 'INVALID_CELL'
-    | 'INVALID_RECTANGLE';
+    | 'INVALID_RECTANGLE'
+    | 'INVALID_NAME';
   path: string;
 }>;
 
@@ -131,3 +138,33 @@ export type UpdateSurfaceRectangleResult =
   | Readonly<{ status: 'missing-view'; viewId: string }>
   | Readonly<{ status: 'missing-surface'; viewId: string; surfaceId: string }>
   | Readonly<{ status: 'invalid-rectangle'; issues: readonly DiagramIssue[] }>;
+
+export type CreateFunctionalGroupRequest = Readonly<{
+  groupId: string;
+  name: string;
+}>;
+
+export type CreateFunctionalGroupResult =
+  | Readonly<{ status: 'created'; document: DiagramDocument }>
+  | Readonly<{ status: 'invalid-document'; issues: readonly DiagramIssue[] }>
+  | Readonly<{ status: 'invalid-request'; issues: readonly DiagramIssue[] }>;
+
+export type RenameFunctionalGroupRequest = Readonly<{
+  groupId: string;
+  name: string;
+}>;
+
+export type RenameFunctionalGroupResult =
+  | Readonly<{ status: 'renamed' | 'unchanged'; document: DiagramDocument }>
+  | Readonly<{ status: 'invalid-document'; issues: readonly DiagramIssue[] }>
+  | Readonly<{ status: 'missing-group'; groupId: string }>
+  | Readonly<{ status: 'invalid-name'; issues: readonly DiagramIssue[] }>;
+
+export type RemoveFunctionalGroupRequest = Readonly<{
+  groupId: string;
+}>;
+
+export type RemoveFunctionalGroupResult =
+  | Readonly<{ status: 'removed'; document: DiagramDocument }>
+  | Readonly<{ status: 'invalid-document'; issues: readonly DiagramIssue[] }>
+  | Readonly<{ status: 'missing-group'; groupId: string }>;

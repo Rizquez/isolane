@@ -16,10 +16,16 @@ import type {
   RemoveSurfaceResult,
   UpdateSurfaceRectangleRequest,
   UpdateSurfaceRectangleResult,
+  CreateFunctionalGroupRequest,
+  CreateFunctionalGroupResult,
+  RenameFunctionalGroupRequest,
+  RenameFunctionalGroupResult,
+  RemoveFunctionalGroupRequest,
+  RemoveFunctionalGroupResult,
 } from './types';
 
-function isBlankId(id: string): boolean {
-  return id.trim().length === 0;
+function isBlank(value: string): boolean {
+  return value.trim().length === 0;
 }
 
 function validateId(
@@ -28,7 +34,7 @@ function validateId(
   issues: DiagramIssue[],
   ids?: Set<string>,
 ): boolean {
-  if (isBlankId(id)) {
+  if (isBlank(id)) {
     issues.push({ code: 'INVALID_ID', path });
     return false;
   }
@@ -37,6 +43,14 @@ function validateId(
   }
   ids?.add(id);
   return true;
+}
+
+function validateGroupName(
+  name: string,
+  path: string,
+  issues: DiagramIssue[],
+): void {
+  if (isBlank(name)) issues.push({ code: 'INVALID_NAME', path });
 }
 
 function validateReference(
@@ -99,12 +113,12 @@ function validateCreationRequest(
   ];
   for (const { id, path } of identities) validateId(id, path, issues);
   if (
-    !isBlankId(request.elementId) &&
+    !isBlank(request.elementId) &&
     document.elements.some((entry) => entry.id === request.elementId)
   )
     issues.push({ code: 'DUPLICATE_ID', path: '$.elementId' });
   if (
-    !isBlankId(request.placementId) &&
+    !isBlank(request.placementId) &&
     document.views.some((entry) =>
       entry.placements.some(
         (placement) => placement.id === request.placementId,
@@ -158,6 +172,13 @@ export function validateDiagram(
       const path = `${viewPath}.surfaces[${index}]`;
       validateSurface(surface, path, surfaceIds, issues);
     });
+  });
+
+  const groupIds = new Set<string>();
+  document.groups.forEach((group, index) => {
+    const path = `$.groups[${index}]`;
+    validateId(group.id, `${path}.id`, issues, groupIds);
+    validateGroupName(group.name, `${path}.name`, issues);
   });
 
   return issues;
@@ -441,6 +462,79 @@ export function updateSurfaceRectangle(
             }
           : entry,
       ),
+    },
+  };
+}
+
+/** Request diagnostics use $.groupId then $.name; the document is validated first. */
+export function createFunctionalGroup(
+  document: DiagramDocument,
+  request: CreateFunctionalGroupRequest,
+): CreateFunctionalGroupResult {
+  const documentIssues = validateDiagram(document);
+  if (documentIssues.length)
+    return { status: 'invalid-document', issues: documentIssues };
+  const issues: DiagramIssue[] = [];
+  validateId(
+    request.groupId,
+    '$.groupId',
+    issues,
+    new Set(document.groups.map((group) => group.id)),
+  );
+  validateGroupName(request.name, '$.name', issues);
+  if (issues.length) return { status: 'invalid-request', issues };
+  return {
+    status: 'created',
+    document: {
+      ...document,
+      groups: [...document.groups, { id: request.groupId, name: request.name }],
+    },
+  };
+}
+
+/** Precedence: document, group lookup, name validation, exact name comparison. */
+export function renameFunctionalGroup(
+  document: DiagramDocument,
+  request: RenameFunctionalGroupRequest,
+): RenameFunctionalGroupResult {
+  const documentIssues = validateDiagram(document);
+  if (documentIssues.length)
+    return { status: 'invalid-document', issues: documentIssues };
+  const groupIndex = document.groups.findIndex(
+    (group) => group.id === request.groupId,
+  );
+  const group = document.groups[groupIndex];
+  if (!group) return { status: 'missing-group', groupId: request.groupId };
+  const issues: DiagramIssue[] = [];
+  validateGroupName(request.name, `$.groups[${groupIndex}].name`, issues);
+  if (issues.length) return { status: 'invalid-name', issues };
+  if (group.name === request.name) return { status: 'unchanged', document };
+  return {
+    status: 'renamed',
+    document: {
+      ...document,
+      groups: document.groups.map((entry, index) =>
+        index === groupIndex ? { ...group, name: request.name } : entry,
+      ),
+    },
+  };
+}
+
+/** Remove only the requested document-level group; other entities remain intact. */
+export function removeFunctionalGroup(
+  document: DiagramDocument,
+  request: RemoveFunctionalGroupRequest,
+): RemoveFunctionalGroupResult {
+  const documentIssues = validateDiagram(document);
+  if (documentIssues.length)
+    return { status: 'invalid-document', issues: documentIssues };
+  const group = document.groups.find((entry) => entry.id === request.groupId);
+  if (!group) return { status: 'missing-group', groupId: request.groupId };
+  return {
+    status: 'removed',
+    document: {
+      ...document,
+      groups: document.groups.filter((entry) => entry !== group),
     },
   };
 }

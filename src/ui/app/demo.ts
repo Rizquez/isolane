@@ -21,6 +21,7 @@ export const DEMO_DOCUMENT: DiagramDocument = {
       resourceId: 'resource-server',
     },
   ],
+  groups: [],
   views: [
     {
       id: 'view-main',
