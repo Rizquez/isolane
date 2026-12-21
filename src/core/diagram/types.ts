@@ -118,3 +118,16 @@ export type RemoveSurfaceResult =
   | Readonly<{ status: 'invalid-document'; issues: readonly DiagramIssue[] }>
   | Readonly<{ status: 'missing-view'; viewId: string }>
   | Readonly<{ status: 'missing-surface'; viewId: string; surfaceId: string }>;
+
+export type UpdateSurfaceRectangleRequest = Readonly<{
+  viewId: string;
+  surfaceId: string;
+  rectangle: LogicalRectangle;
+}>;
+
+export type UpdateSurfaceRectangleResult =
+  | Readonly<{ status: 'updated' | 'unchanged'; document: DiagramDocument }>
+  | Readonly<{ status: 'invalid-document'; issues: readonly DiagramIssue[] }>
+  | Readonly<{ status: 'missing-view'; viewId: string }>
+  | Readonly<{ status: 'missing-surface'; viewId: string; surfaceId: string }>
+  | Readonly<{ status: 'invalid-rectangle'; issues: readonly DiagramIssue[] }>;

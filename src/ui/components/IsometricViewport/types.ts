@@ -41,6 +41,9 @@ export type IsometricViewportProps = Readonly<{
   preparation: ViewportPreparation;
   navigation: ViewportNavigation;
   placements: readonly PreparedPlacement[];
+  surfaces: readonly PreparedSurface[];
+  surfaceHandles: readonly SurfaceHandle[];
+  surfaceEditMode: 'move' | 'resize' | null;
   selectedPlacement: PreparedPlacement | null;
   selectedSurface: PreparedSurface | null;
   selectedCellCorners: readonly ProjectedPoint[] | null;
@@ -112,6 +115,7 @@ export type PreparedPlacement = Readonly<{
 export type PreparedSurface = Readonly<{
   surface: VisualSurface;
   points: string;
+  corners: ProjectedRectangleCorners;
 }>;
 
 export type ViewportGraphicIssue = Readonly<{
@@ -265,3 +269,47 @@ export type SurfaceDrawingGesture = Readonly<{
   size: ViewportSize;
   preview: SurfacePreview | null;
 }>;
+
+export type SurfaceCorner = 0 | 1 | 2 | 3;
+
+export type SurfaceHandle = Readonly<{
+  corner: SurfaceCorner;
+  point: ScreenPoint;
+}>;
+
+export type SurfaceEditPreview = Readonly<{
+  source: readonly PreparedSurface[];
+  target: PreparedSurface;
+  rectangle: LogicalRectangle | null;
+  valid: boolean;
+  surfaces: readonly PreparedSurface[];
+}>;
+
+type SurfaceEditOrigin = Readonly<{
+  pointerId: number;
+  start: ClientPosition;
+  startPoint: ScreenPoint;
+  camera: Camera;
+  size: ViewportSize;
+  target: PreparedSurface;
+  preview: SurfaceEditPreview | null;
+}>;
+
+export type SurfaceEditGesture = SurfaceEditOrigin &
+  (
+    | Readonly<{ kind: 'surface-move-pending' | 'surface-move' }>
+    | Readonly<{
+        kind: 'surface-resize-pending' | 'surface-resize';
+        corner: SurfaceCorner;
+      }>
+  );
+
+export type SurfaceEditTarget =
+  | Readonly<{ kind: 'move'; surface: PreparedSurface }>
+  | Readonly<{
+      kind: 'resize';
+      surface: PreparedSurface;
+      corner: SurfaceCorner;
+    }>;
+
+export type SurfaceEditCursor = 'move' | 'ns-resize' | 'ew-resize' | null;

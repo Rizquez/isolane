@@ -14,6 +14,7 @@ import type {
 import type {
   DiagramDocument,
   MovePlacementRequest,
+  UpdateSurfaceRectangleRequest,
 } from '@/core/diagram/types';
 import type {
   Cell,
@@ -37,6 +38,7 @@ import {
   consumeResourceClick,
   finishInsertionAttempt,
   finishSurfaceGesture,
+  finishSurfaceEditGesture,
 } from '@/ui/components/IsometricViewport/gestures';
 import {
   hitTestTargetAtScreenPoint,
@@ -53,6 +55,10 @@ import type {
   EditorSelection,
   EditorTool,
   SurfacePreview,
+  SurfaceEditPreview,
+  SurfaceEditGesture,
+  SurfaceEditCursor,
+  IsometricViewportProps,
   InsertionPreview,
   MovementPreview,
   ResourceClickToken,
@@ -60,7 +66,7 @@ import type {
 } from '@/ui/components/IsometricViewport/types';
 import type {
   AppState,
-  CreationContext,
+  EditorContext,
   EditorGesture,
   InsertionContext,
   RemoveSelectionRequest,
@@ -69,7 +75,7 @@ import type {
 import {
   canRemoveSelection,
   isPanelGesture,
-  getCreationContext,
+  getEditorContext,
   shouldExitCreationTool,
   getGesturePointerId,
   getViewportPresentation,
@@ -78,7 +84,13 @@ import {
 } from '../interaction';
 
 import { isSameTool } from '../updates';
-import { advanceSurfaceDrawing } from '@/ui/components/IsometricViewport/surfaces';
+import {
+  advanceSurfaceDrawing,
+  advanceSurfaceEditing,
+  getSurfaceHandles,
+  getSurfaceEditTarget,
+  getSurfaceTargetCursor,
+} from '@/ui/components/IsometricViewport/surfaces';
 
 type EditorInputs = Readonly<{
   state: AppState;
@@ -100,7 +112,12 @@ type EditorInputs = Readonly<{
   ) => void;
   onCreateSurface: (
     rectangle: LogicalRectangle,
-    context: CreationContext,
+    context: EditorContext,
+    preparation: ViewportPreparation,
+  ) => void;
+  onSurfaceUpdate: (
+    request: UpdateSurfaceRectangleRequest,
+    context: EditorContext,
     preparation: ViewportPreparation,
   ) => void;
   onRemove: (
@@ -115,6 +132,15 @@ function releaseCapturedPointer(
 ): void {
   if (owner && pointerId !== undefined && owner.hasPointerCapture(pointerId))
     owner.releasePointerCapture(pointerId);
+}
+
+function updateSurfaceCursor(
+  container: HTMLElement | null,
+  cursor: SurfaceEditCursor,
+): void {
+  if (!container) return;
+  if (cursor === null) container.removeAttribute('data-surface-cursor');
+  else container.setAttribute('data-surface-cursor', cursor);
 }
 
 export function useEditorInteraction(inputs: EditorInputs) {
@@ -150,6 +176,10 @@ export function useEditorInteraction(inputs: EditorInputs) {
     | 'panel-drag'
     | 'surface-pending'
     | 'surface-drag'
+    | 'surface-move-pending'
+    | 'surface-move'
+    | 'surface-resize-pending'
+    | 'surface-resize'
   >('idle');
   const [draggedResourceId, setDraggedResourceId] = useState<string | null>(
     null,
@@ -157,6 +187,8 @@ export function useEditorInteraction(inputs: EditorInputs) {
   const [surfacePreview, setSurfacePreview] = useState<SurfacePreview | null>(
     null,
   );
+  const [surfaceEditing, setSurfaceEditing] =
+    useState<SurfaceEditPreview | null>(null);
   const [movement, setMovement] = useState<MovementPreview | null>(null);
   const [ghost, setGhost] = useState<Readonly<{
     preparation: ViewportPreparation;
@@ -173,11 +205,13 @@ export function useEditorInteraction(inputs: EditorInputs) {
     setMode('idle');
     setMovement(null);
     setSurfacePreview(null);
+    setSurfaceEditing(null);
+    updateSurfaceCursor(containerRef.current, null);
     setDraggedResourceId(null);
     setGhost(null);
     ghostRef.current = null;
     releaseCapturedPointer(owner, getGesturePointerId(gesture));
-  }, []);
+  }, [containerRef]);
 
   const cancelGesture = useCallback(
     (reason: EditorCancelReason) => {
@@ -253,8 +287,14 @@ export function useEditorInteraction(inputs: EditorInputs) {
         inputs.onContextChange();
       }
     } else if (
+      gestureRef.current?.kind === 'surface-edit' &&
+      !isSameSelection(previous.state.selection, selection)
+    )
+      cancelGesture('mode');
+    else if (
       !isSameTool(previous.state.tool, tool) ||
-      previous.creationAvailable !== creationAvailable
+      (previous.creationAvailable !== creationAvailable &&
+        gestureRef.current?.kind !== 'surface-edit')
     )
       cancelGesture('mode');
     else if (previous.size !== size && gestureRef.current)
@@ -292,6 +332,43 @@ export function useEditorInteraction(inputs: EditorInputs) {
     if (!gestureRef.current && lastClientRef.current)
       showInsertion(lastClientRef.current, activeResourceId);
   });
+
+  useLayoutEffect(() => {
+    const position = lastClientRef.current;
+    if (gestureRef.current || !position) return;
+    const { containerRef, camera, size } = navigation;
+    const container = containerRef.current;
+    if (tool !== null || !container) {
+      updateSurfaceCursor(containerRef.current, null);
+      return;
+    }
+    const bounds = container.getBoundingClientRect();
+    const point = clientToScreen(
+      position.clientX,
+      position.clientY,
+      bounds.left,
+      bounds.top,
+    );
+    const { selectedSurface } = getViewportPresentation(
+      preparation,
+      null,
+      selection,
+    );
+    const handles = getSurfaceHandles(selectedSurface, camera, size);
+    updateSurfaceCursor(
+      container,
+      getSurfaceTargetCursor(
+        getSurfaceEditTarget(
+          point,
+          handles,
+          selectedSurface,
+          preparation,
+          camera,
+          size,
+        ),
+      ),
+    );
+  }, [navigation, preparation, selection, tool]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -334,7 +411,7 @@ export function useEditorInteraction(inputs: EditorInputs) {
     source: 'click' | 'drag',
   ): InsertionContext {
     return {
-      ...getCreationContext(state, activeViewId, graphicCatalog, preparation),
+      ...getEditorContext(state, activeViewId, graphicCatalog, preparation),
       resourceId,
       source,
     };
@@ -385,18 +462,62 @@ export function useEditorInteraction(inputs: EditorInputs) {
       (tool?.kind === 'surface' && !creationAvailable)
     )
       return;
+    const surfaceTarget =
+      tool === null
+        ? getSurfaceEditTarget(
+            point,
+            surfaceHandles,
+            selectedSurface,
+            preparation,
+            camera,
+            size,
+          )
+        : null;
     const target =
-      insertion || tool?.kind === 'surface'
+      surfaceTarget || insertion || tool?.kind === 'surface'
         ? null
         : hitTestTargetAtScreenPoint(point, camera, size, preparation);
     event.preventDefault();
     event.currentTarget.focus({ preventScroll: true });
     clickRef.current = null;
     const start = { clientX: event.clientX, clientY: event.clientY };
-    if (tool?.kind === 'surface') {
+    if (surfaceTarget) {
+      const origin = {
+        pointerId: event.pointerId,
+        start,
+        startPoint: point,
+        camera,
+        size: { ...size },
+        target: surfaceTarget.surface,
+        preview: null,
+      };
+      const edit: SurfaceEditGesture =
+        surfaceTarget.kind === 'resize'
+          ? {
+              ...origin,
+              kind: 'surface-resize-pending',
+              corner: surfaceTarget.corner,
+            }
+          : { ...origin, kind: 'surface-move-pending' };
+      gestureRef.current = {
+        kind: 'surface-edit',
+        edit,
+        context: getEditorContext(
+          state,
+          activeViewId,
+          graphicCatalog,
+          preparation,
+        ),
+      };
+      setMode(edit.kind);
+      updateSurfaceCursor(
+        event.currentTarget,
+        getSurfaceTargetCursor(surfaceTarget),
+      );
+    } else if (tool?.kind === 'surface') {
       gestureRef.current = {
         kind: 'surface',
-        context: getCreationContext(
+        context: getEditorContext(
           state,
           activeViewId,
           graphicCatalog,
@@ -548,7 +669,20 @@ export function useEditorInteraction(inputs: EditorInputs) {
     );
     lastClientRef.current = { clientX: event.clientX, clientY: event.clientY };
     if (gesture?.kind === 'scene') advanceScene(event, gesture, bounds);
-    else if (gesture?.kind === 'surface') {
+    else if (
+      gesture?.kind === 'surface-edit' &&
+      preparation.status === 'ready'
+    ) {
+      const edit = advanceSurfaceEditing(
+        gesture.edit,
+        event,
+        point,
+        preparation.surfaces,
+      );
+      gestureRef.current = { ...gesture, edit };
+      setMode(edit.kind);
+      setSurfaceEditing(edit.preview);
+    } else if (gesture?.kind === 'surface') {
       const drawing = advanceSurfaceDrawing(gesture.drawing, event, point);
       gestureRef.current = { ...gesture, drawing };
       setMode(drawing.kind);
@@ -575,12 +709,42 @@ export function useEditorInteraction(inputs: EditorInputs) {
   }
   function finishSceneGesture(
     event: ReactPointerEvent<HTMLElement>,
-    gesture: Extract<EditorGesture, { kind: 'scene' | 'surface' }>,
+    gesture: Extract<
+      EditorGesture,
+      { kind: 'scene' | 'surface' | 'surface-edit' }
+    >,
     bounds: DOMRectReadOnly,
     point: ScreenPoint,
   ) {
     if (!isInsideViewport(point, bounds)) {
       cancelGesture('outside');
+      return;
+    }
+    if (gesture.kind === 'surface-edit') {
+      if (preparation.status !== 'ready') {
+        cancelGesture('context');
+        return;
+      }
+      const edit = advanceSurfaceEditing(
+        gesture.edit,
+        event,
+        point,
+        preparation.surfaces,
+      );
+      const completion = finishSurfaceEditGesture(edit, point);
+      finishCapture();
+      if (event.pointerType === 'mouse') updatePointer(event, bounds);
+      else clearPointer();
+      if (completion.rectangle)
+        inputs.onSurfaceUpdate(
+          {
+            viewId: activeViewId,
+            surfaceId: gesture.edit.target.surface.id,
+            rectangle: completion.rectangle,
+          },
+          gesture.context,
+          preparation,
+        );
       return;
     }
     if (gesture.kind === 'surface') {
@@ -719,6 +883,11 @@ export function useEditorInteraction(inputs: EditorInputs) {
       bounds.left,
       bounds.top,
     );
+    if (event.pointerType === 'mouse')
+      lastClientRef.current = {
+        clientX: event.clientX,
+        clientY: event.clientY,
+      };
     if (isPanelGesture(gesture))
       finishPanelGesture(event, gesture, bounds, point);
     else finishSceneGesture(event, gesture, bounds, point);
@@ -736,6 +905,7 @@ export function useEditorInteraction(inputs: EditorInputs) {
   }
   function onPointerLeave() {
     if (!gestureRef.current) {
+      updateSurfaceCursor(containerRef.current, null);
       clearPointer();
       lastClientRef.current = null;
       setGhost(null);
@@ -759,8 +929,10 @@ export function useEditorInteraction(inputs: EditorInputs) {
       event.preventDefault();
       const insertion = tool !== null || isPanelGesture(gestureRef.current);
       const panelGesture = isPanelGesture(gestureRef.current);
+      const surfaceEdit = gestureRef.current?.kind === 'surface-edit';
       cancelGesture('escape');
-      if (!panelGesture && !insertion && viewportFocus) select(null);
+      if (!surfaceEdit && !panelGesture && !insertion && viewportFocus)
+        select(null);
       return;
     }
     if (
@@ -779,10 +951,24 @@ export function useEditorInteraction(inputs: EditorInputs) {
 
   const {
     placements,
+    surfaces,
     selectedPlacement,
     selectedSurface,
     selectedCellCorners,
-  } = getViewportPresentation(preparation, movement, selection);
+  } = getViewportPresentation(preparation, movement, selection, surfaceEditing);
+  const surfaceHandles =
+    tool === null &&
+    mode !== 'panel-pending' &&
+    mode !== 'panel-drag' &&
+    preparation.status === 'ready'
+      ? getSurfaceHandles(selectedSurface, camera, size)
+      : [];
+  const surfaceEditMode: IsometricViewportProps['surfaceEditMode'] =
+    mode === 'surface-move'
+      ? 'move'
+      : mode === 'surface-resize'
+        ? 'resize'
+        : null;
   const effectiveResourceId = draggedResourceId ?? activeResourceId;
   const insertionPreview =
     ghost?.preparation === preparation &&
@@ -810,6 +996,9 @@ export function useEditorInteraction(inputs: EditorInputs) {
       preparation,
       navigation,
       placements,
+      surfaces,
+      surfaceHandles,
+      surfaceEditMode,
       selectedPlacement,
       selectedSurface,
       selectedCellCorners,
@@ -817,6 +1006,7 @@ export function useEditorInteraction(inputs: EditorInputs) {
       isMoving: mode === 'move',
       invalidDestination:
         (movement !== null && !movement.valid) ||
+        (surfaceEditing !== null && !surfaceEditing.valid) ||
         surfacePreview?.status === 'invalid' ||
         insertionPreview?.status === 'invalid' ||
         (mode === 'panel-drag' && insertionPreview === null),

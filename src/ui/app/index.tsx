@@ -19,9 +19,10 @@ import {
   isCreationContextCurrent,
   isSurfaceCreationContextCurrent,
   applySurfaceCreation,
+  applySurfaceUpdate,
   toggleTool,
 } from './updates';
-import type { AppState, CreationContext, InsertionContext } from './types';
+import type { AppState, EditorContext, InsertionContext } from './types';
 import type { ViewportPreparation } from '@/ui/components/IsometricViewport/types';
 import { getRemovalLabel } from './interaction';
 import './styles.css';
@@ -63,7 +64,7 @@ function formatOperationIssue(
 
 function submitSurfaceCreation(
   rectangle: LogicalRectangle,
-  context: CreationContext,
+  context: EditorContext,
   preparation: ViewportPreparation,
   state: AppState,
   creationAvailable: boolean,
@@ -208,6 +209,17 @@ function App() {
         state,
         creationAvailable,
         setState,
+      ),
+    onSurfaceUpdate: (request, context, preparation) =>
+      setState((current) =>
+        applySurfaceUpdate(
+          current,
+          request,
+          context,
+          DEMO_ACTIVE_VIEW_ID,
+          GRAPHIC_CATALOG,
+          preparation,
+        ),
       ),
     onRemove: (request, expected) =>
       setState((current) =>

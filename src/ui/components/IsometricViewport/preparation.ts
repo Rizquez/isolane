@@ -150,7 +150,7 @@ function prepareSurfaces(
           },
         ],
       };
-    surfaces.push({ surface, points: result.points });
+    surfaces.push({ surface, points: result.points, corners: result.corners });
   }
   return { status: 'ready', surfaces };
 }

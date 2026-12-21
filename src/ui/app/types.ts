@@ -4,6 +4,7 @@ import type {
   RemovePlacementResult,
   CreateSurfaceResult,
   RemoveSurfaceResult,
+  UpdateSurfaceRectangleResult,
 } from '@/core/diagram/types';
 import type { GraphicCatalog } from '@/ui/resources/types';
 import type { ViewportSize } from '@/core/camera/types';
@@ -12,11 +13,19 @@ import type {
   EditorSelection,
   EditorTool,
   SurfaceDrawingGesture,
+  SurfaceEditGesture,
   ViewportGesture,
   ViewportPreparation,
 } from '@/ui/components/IsometricViewport/types';
 
 type AppOperationIssue =
+  | Readonly<{
+      code: 'SURFACE_UPDATE_REJECTED';
+      result: Exclude<
+        UpdateSurfaceRectangleResult,
+        { status: 'updated' | 'unchanged' }
+      >;
+    }>
   | Readonly<{
       code: 'STALE_DOCUMENT' | 'INVALID_CONTEXT' | 'IDENTIFIERS_UNAVAILABLE';
       message: string;
@@ -49,8 +58,8 @@ export type AppState = Readonly<{
   operationIssue: AppOperationIssue | null;
 }>;
 
-/** Immutable context of a creation gesture, not a document revision. */
-export type CreationContext = Readonly<{
+/** Immutable editor interaction context, not a document revision. */
+export type EditorContext = Readonly<{
   document: DiagramDocument;
   viewId: string;
   tool: EditorTool;
@@ -59,7 +68,7 @@ export type CreationContext = Readonly<{
   preparation: ViewportPreparation;
 }>;
 
-export type InsertionContext = CreationContext &
+export type InsertionContext = EditorContext &
   Readonly<{
     resourceId: string;
     source: 'click' | 'drag';
@@ -67,9 +76,14 @@ export type InsertionContext = CreationContext &
 
 export type EditorGesture =
   | Readonly<{
+      kind: 'surface-edit';
+      edit: SurfaceEditGesture;
+      context: EditorContext;
+    }>
+  | Readonly<{
       kind: 'surface';
       drawing: SurfaceDrawingGesture;
-      context: CreationContext;
+      context: EditorContext;
     }>
   | Readonly<{
       kind: 'scene';

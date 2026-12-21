@@ -4,18 +4,20 @@ import {
   removePlacement,
   createSurface,
   removeSurface,
+  updateSurfaceRectangle,
 } from '@/core/diagram/domain';
 import type {
   DiagramDocument,
   MovePlacementRequest,
   CreateElementPlacementRequest,
   CreateSurfaceRequest,
+  UpdateSurfaceRectangleRequest,
 } from '@/core/diagram/types';
 import type { GraphicCatalog } from '@/ui/resources/types';
 import type {
   AppState,
   InsertionContext,
-  CreationContext,
+  EditorContext,
   RemoveSelectionRequest,
 } from './types';
 import type {
@@ -71,7 +73,7 @@ export function toggleTool(
 
 function isEditorContextCurrent(
   state: AppState,
-  context: CreationContext,
+  context: EditorContext,
   activeViewId: string,
   catalog: GraphicCatalog,
   preparation: ViewportPreparation,
@@ -110,7 +112,7 @@ export function isCreationContextCurrent(
 
 export function isSurfaceCreationContextCurrent(
   state: AppState,
-  context: CreationContext,
+  context: EditorContext,
   activeViewId: string,
   catalog: GraphicCatalog,
   preparation: ViewportPreparation,
@@ -209,7 +211,7 @@ export function applyMovement(
 export function applySurfaceCreation(
   state: AppState,
   request: CreateSurfaceRequest,
-  context: CreationContext,
+  context: EditorContext,
   activeViewId: string,
   catalog: GraphicCatalog,
   preparation: ViewportPreparation,
@@ -237,5 +239,64 @@ export function applySurfaceCreation(
     selection: { kind: 'surface', surfaceId: request.surfaceId },
     tool: null,
     operationIssue: null,
+  };
+}
+
+export function isSurfaceEditContextCurrent(
+  state: AppState,
+  context: EditorContext,
+  activeViewId: string,
+  catalog: GraphicCatalog,
+  preparation: ViewportPreparation,
+): boolean {
+  const selection = context.selection;
+  return (
+    context.tool === null &&
+    selection?.kind === 'surface' &&
+    isEditorContextCurrent(
+      state,
+      context,
+      activeViewId,
+      catalog,
+      preparation,
+    ) &&
+    preparation.status === 'ready' &&
+    preparation.surfaces.some(
+      (entry) => entry.surface.id === selection.surfaceId,
+    )
+  );
+}
+
+export function applySurfaceUpdate(
+  state: AppState,
+  request: UpdateSurfaceRectangleRequest,
+  context: EditorContext,
+  activeViewId: string,
+  catalog: GraphicCatalog,
+  preparation: ViewportPreparation,
+): AppState {
+  if (state.document !== context.document) return rejectContext(state, true);
+  if (
+    !isSurfaceEditContextCurrent(
+      state,
+      context,
+      activeViewId,
+      catalog,
+      preparation,
+    ) ||
+    context.selection?.kind !== 'surface' ||
+    context.selection.surfaceId !== request.surfaceId ||
+    request.viewId !== activeViewId
+  )
+    return rejectContext(state);
+  const result = updateSurfaceRectangle(state.document, request);
+  if ('document' in result) {
+    return result.status === 'unchanged'
+      ? state
+      : { ...state, document: result.document, operationIssue: null };
+  }
+  return {
+    ...state,
+    operationIssue: { code: 'SURFACE_UPDATE_REJECTED', result },
   };
 }

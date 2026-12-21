@@ -13,6 +13,7 @@ import type {
   PanGesture,
   ResourceClickToken,
   SurfaceDrawingGesture,
+  SurfaceEditGesture,
   ViewportGesture,
   ViewportPreparation,
 } from './types';
@@ -250,6 +251,40 @@ export function finishSurfaceGesture(
     gesture?.kind === 'surface-drag' &&
     isInsideViewport(point, gesture.size) &&
     gesture.preview?.status === 'ready'
+      ? gesture.preview.rectangle
+      : null;
+  return { gesture: null, rectangle };
+}
+
+export function advanceSurfaceEditGesture(
+  gesture: SurfaceEditGesture,
+  position: ClientPosition,
+): SurfaceEditGesture {
+  if (
+    !hasReachedDragThreshold(
+      position.clientX - gesture.start.clientX,
+      position.clientY - gesture.start.clientY,
+    )
+  )
+    return gesture;
+  if (gesture.kind === 'surface-move-pending')
+    return { ...gesture, kind: 'surface-move' };
+  if (gesture.kind === 'surface-resize-pending')
+    return { ...gesture, kind: 'surface-resize' };
+  return gesture;
+}
+
+export function finishSurfaceEditGesture(
+  gesture: SurfaceEditGesture | null,
+  point: ScreenPoint,
+): Readonly<{ gesture: null; rectangle: LogicalRectangle | null }> {
+  const active =
+    gesture?.kind === 'surface-move' || gesture?.kind === 'surface-resize';
+  const rectangle =
+    active &&
+    isInsideViewport(point, gesture.size) &&
+    gesture.preview?.valid &&
+    gesture.preview.surfaces !== gesture.preview.source
       ? gesture.preview.rectangle
       : null;
   return { gesture: null, rectangle };

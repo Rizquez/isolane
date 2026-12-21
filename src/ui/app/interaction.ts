@@ -1,4 +1,3 @@
-import { resolveSelectedSurface } from '@/ui/components/IsometricViewport/selection';
 import type { ViewportSize } from '@/core/camera/types';
 import type { DiagramDocument } from '@/core/diagram/types';
 import { getProjectedCellCorners } from '@/core/geometry/domain';
@@ -7,24 +6,27 @@ import type {
   EditorSelection,
   EditorTool,
   MovementPreview,
+  SurfaceEditPreview,
   ViewportPreparation,
 } from '@/ui/components/IsometricViewport/types';
 import type { GraphicCatalog } from '@/ui/resources/types';
 import { invalidGraphicFields } from '@/ui/resources/utils';
 import type {
   AppState,
-  CreationContext,
+  EditorContext,
   EditorGesture,
   EditorCancelReason,
 } from './types';
 import {
   isCreationContextCurrent,
   isSurfaceCreationContextCurrent,
+  isSurfaceEditContextCurrent,
 } from './updates';
 
 export function getGesturePointerId(
   gesture: EditorGesture | null,
 ): number | undefined {
+  if (gesture?.kind === 'surface-edit') return gesture.edit.pointerId;
   if (gesture?.kind === 'surface') return gesture.drawing.pointerId;
   return gesture?.kind === 'scene'
     ? gesture.scene.pointerId
@@ -56,6 +58,18 @@ export function isEditorGestureCurrent(
   preparation: ViewportPreparation,
   size: ViewportSize,
 ): boolean {
+  if (gesture.kind === 'surface-edit')
+    return (
+      isSurfaceEditContextCurrent(
+        state,
+        gesture.context,
+        activeViewId,
+        graphicCatalog,
+        preparation,
+      ) &&
+      gesture.edit.size.width === size.width &&
+      gesture.edit.size.height === size.height
+    );
   if (gesture.kind === 'surface')
     return (
       isSurfaceCreationContextCurrent(
@@ -127,6 +141,7 @@ export function getViewportPresentation(
   preparation: ViewportPreparation,
   movement: MovementPreview | null,
   selection: EditorSelection,
+  editing: SurfaceEditPreview | null = null,
 ) {
   const placements =
     preparation.status === 'ready'
@@ -140,12 +155,23 @@ export function getViewportPresentation(
           (entry) => entry.placement.id === selection.placementId,
         ) ?? null)
       : null;
-  const selectedSurface = resolveSelectedSurface(preparation, selection);
+  const surfaces =
+    preparation.status === 'ready'
+      ? editing?.source === preparation.surfaces
+        ? editing.surfaces
+        : preparation.surfaces
+      : [];
+  const selectedSurface =
+    selection?.kind === 'surface'
+      ? (surfaces.find((entry) => entry.surface.id === selection.surfaceId) ??
+        null)
+      : null;
   const selectedCellCorners = selectedPlacement
     ? getProjectedCellCorners(selectedPlacement.placement.cell)
     : null;
   return {
     placements,
+    surfaces,
     selectedPlacement,
     selectedSurface,
     selectedCellCorners,
@@ -158,12 +184,12 @@ export function isPanelGesture(
   return gesture?.kind === 'panel-pending' || gesture?.kind === 'panel-drag';
 }
 
-export function getCreationContext(
+export function getEditorContext(
   state: AppState,
   viewId: string,
   catalog: GraphicCatalog,
   preparation: ViewportPreparation,
-): CreationContext {
+): EditorContext {
   return {
     document: state.document,
     selection: state.selection,

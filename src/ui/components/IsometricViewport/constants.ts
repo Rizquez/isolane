@@ -12,3 +12,6 @@ export const WHEEL_LINE_STEP = 16;
 
 export const WHEEL_DELTA_LINE = 1;
 export const WHEEL_DELTA_PAGE = 2;
+
+export const SURFACE_HANDLE_SIZE = 8;
+export const SURFACE_HANDLE_HIT_SIZE = 16;

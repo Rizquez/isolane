@@ -140,3 +140,23 @@
   stroke-dasharray: 4 3;
   pointer-events: none;
 }
+
+.isometric-viewport[data-surface-cursor='move'] {
+  cursor: move;
+}
+.isometric-viewport[data-surface-cursor='ns-resize'] {
+  cursor: ns-resize;
+}
+.isometric-viewport[data-surface-cursor='ew-resize'] {
+  cursor: ew-resize;
+}
+.isometric-viewport[data-surface-edit='move'] {
+  cursor: grabbing;
+}
+.isometric-viewport[data-surface-edit].has-invalid-destination {
+  cursor: not-allowed;
+}
+.viewport-surface-handle {
+  fill: var(--color-selection-border);
+  pointer-events: none;
+}

@@ -14,6 +14,8 @@ import type {
   CreateSurfaceResult,
   RemoveSurfaceRequest,
   RemoveSurfaceResult,
+  UpdateSurfaceRectangleRequest,
+  UpdateSurfaceRectangleResult,
 } from './types';
 
 function isBlankId(id: string): boolean {
@@ -366,6 +368,76 @@ export function removeSurface(
           ? {
               ...view,
               surfaces: view.surfaces.filter((entry) => entry !== surface),
+            }
+          : entry,
+      ),
+    },
+  };
+}
+
+/** Precedence: document, view, surface, rectangle, unchanged geometry. */
+export function updateSurfaceRectangle(
+  document: DiagramDocument,
+  request: UpdateSurfaceRectangleRequest,
+): UpdateSurfaceRectangleResult {
+  const issues = validateDiagram(document);
+  if (issues.length) return { status: 'invalid-document', issues };
+  const viewIndex = document.views.findIndex(
+    (entry) => entry.id === request.viewId,
+  );
+  const view = document.views[viewIndex];
+  if (!view) return { status: 'missing-view', viewId: request.viewId };
+  const surfaceIndex = view.surfaces.findIndex(
+    (entry) => entry.id === request.surfaceId,
+  );
+  const surface = view.surfaces[surfaceIndex];
+  if (!surface)
+    return {
+      status: 'missing-surface',
+      viewId: request.viewId,
+      surfaceId: request.surfaceId,
+    };
+  const rectangleIssues: DiagramIssue[] = [];
+  validateRectangle(
+    request,
+    `$.views[${viewIndex}].surfaces[${surfaceIndex}].rectangle`,
+    rectangleIssues,
+  );
+  if (rectangleIssues.length)
+    return { status: 'invalid-rectangle', issues: rectangleIssues };
+  const { position, width, depth } = request.rectangle;
+  const original = surface.rectangle;
+  if (
+    original.position.x === position.x &&
+    original.position.y === position.y &&
+    original.width === width &&
+    original.depth === depth
+  )
+    return { status: 'unchanged', document };
+  return {
+    status: 'updated',
+    document: {
+      ...document,
+      views: document.views.map((entry) =>
+        entry === view
+          ? {
+              ...view,
+              surfaces: view.surfaces.map((entry) =>
+                entry === surface
+                  ? {
+                      ...surface,
+                      rectangle: {
+                        position: {
+                          space: 'logical',
+                          x: position.x,
+                          y: position.y,
+                        },
+                        width,
+                        depth,
+                      },
+                    }
+                  : entry,
+              ),
             }
           : entry,
       ),

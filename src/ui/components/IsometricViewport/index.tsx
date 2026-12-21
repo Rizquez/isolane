@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { TILE_HEIGHT, TILE_WIDTH } from '@/core/geometry/constants.ts';
 import type { Cell } from '@/core/geometry/types';
 import { interleaveInsertionPreview } from './insertion';
+import { SURFACE_HANDLE_SIZE } from './constants';
 import type {
   IsometricViewportProps,
   PreparedGraphic,
@@ -61,6 +62,7 @@ function getViewportStatusMessage(
   selectedPlacement: IsometricViewportProps['selectedPlacement'],
   selectedSurface: IsometricViewportProps['selectedSurface'],
   surfaceCreationActive: boolean,
+  surfaceEditMode: IsometricViewportProps['surfaceEditMode'],
 ): string {
   if (surfaceCreationActive)
     return invalidDestination
@@ -70,6 +72,12 @@ function getViewportStatusMessage(
     if (invalidDestination) return 'Invalid insertion destination.';
     return 'Insertion mode active. Click a cell or cancel with Escape.';
   }
+  if (surfaceEditMode)
+    return invalidDestination
+      ? 'Invalid surface destination. The edit will not be confirmed.'
+      : surfaceEditMode === 'move'
+        ? 'Moving selected surface. Escape cancels and keeps the selection.'
+        : 'Resizing selected surface. Escape cancels and keeps the selection.';
   if (invalidDestination)
     return 'Invalid destination. The move will not be confirmed.';
   if (isMoving && selectedPlacement)
@@ -121,6 +129,9 @@ export function IsometricViewport({
   preparation,
   navigation,
   placements,
+  surfaces,
+  surfaceHandles,
+  surfaceEditMode,
   selectedPlacement,
   selectedSurface,
   selectedCellCorners,
@@ -155,6 +166,7 @@ export function IsometricViewport({
     <div
       ref={containerRef}
       className={`isometric-viewport${isPanning ? ' is-panning' : ''}${isMoving ? ' is-moving' : ''}${surfaceCreationActive ? ' is-drawing-surface' : ''}${insertionActive ? ' is-inserting' : ''}${invalidDestination ? ' has-invalid-destination' : ''}`}
+      data-surface-edit={surfaceEditMode ?? undefined}
       role="region"
       aria-label="Isometric workspace"
       aria-describedby={instructionsId}
@@ -171,9 +183,13 @@ export function IsometricViewport({
         background to clear the selection. Activate a resource in the panel and
         click a cell, or drag it from the panel. The contextual Remove button,
         Delete or Backspace remove only the selected placement or surface. Drag
-        surfaces or the background to pan when Add surface is inactive, and use
-        the wheel to zoom. With no creation tool active, Escape cancels movement
-        and clears the selection.
+        unselected surfaces or the background to pan when Add surface is
+        inactive. Drag a free area of the selected whole-cell surface to move
+        only that surface. Drag one of its four corner controls to resize it,
+        keeping the opposite corner fixed. Escape during a surface edit cancels
+        it and keeps the selection. Use the wheel to zoom. With no creation tool
+        or surface edit active, Escape cancels movement and clears the
+        selection.
       </span>
       <span
         className="viewport-selection-status"
@@ -187,6 +203,7 @@ export function IsometricViewport({
           selectedPlacement,
           selectedSurface,
           surfaceCreationActive,
+          surfaceEditMode,
         )}
       </span>
       {renderViewportDiagnostics(preparation)}
@@ -216,7 +233,7 @@ export function IsometricViewport({
             fill={`url(#${patternId})`}
           />
           <g transform={cameraTransformSerialized} pointerEvents="none">
-            {preparation.surfaces.map(({ surface, points }) => (
+            {surfaces.map(({ surface, points }) => (
               <polygon
                 key={surface.id}
                 className={`viewport-surface${selectedSurface?.surface.id === surface.id ? ' is-selected' : ''}`}
@@ -249,6 +266,7 @@ export function IsometricViewport({
               />
             )}
             {!isMoving &&
+              !surfaceEditMode &&
               !insertionActive &&
               !surfaceCreationActive &&
               highlightCorners && (
@@ -277,6 +295,23 @@ export function IsometricViewport({
                 </g>
               ),
             )}
+          </g>
+          <g
+            className="viewport-surface-handles"
+            pointerEvents="none"
+            aria-hidden="true"
+          >
+            {surfaceHandles.map((handle) => (
+              <rect
+                key={handle.corner}
+                className="viewport-surface-handle"
+                data-corner={handle.corner}
+                x={handle.point.x - SURFACE_HANDLE_SIZE / 2}
+                y={handle.point.y - SURFACE_HANDLE_SIZE / 2}
+                width={SURFACE_HANDLE_SIZE}
+                height={SURFACE_HANDLE_SIZE}
+              />
+            ))}
           </g>
         </svg>
       )}
