@@ -31,11 +31,17 @@ type ViewportNavigation = Readonly<{
   highlightCorners: readonly ProjectedPoint[] | null;
 }>;
 
+export type EditorSelection =
+  | Readonly<{ kind: 'placement'; placementId: string }>
+  | Readonly<{ kind: 'surface'; surfaceId: string }>
+  | null;
+
 export type IsometricViewportProps = Readonly<{
   preparation: ViewportPreparation;
   navigation: ViewportNavigation;
   placements: readonly PreparedPlacement[];
   selectedPlacement: PreparedPlacement | null;
+  selectedSurface: PreparedSurface | null;
   selectedCellCorners: readonly ProjectedPoint[] | null;
   isPanning: boolean;
   isMoving: boolean;
@@ -192,7 +198,10 @@ type GestureOrigin = Readonly<{
 
 export type ViewportGesture = GestureOrigin &
   (
-    | Readonly<{ kind: 'pending'; target: PreparedPlacement | null }>
+    | Readonly<{
+        kind: 'pending';
+        target: PreparedPlacement | PreparedSurface | null;
+      }>
     | Readonly<{ kind: 'pan'; target: null }>
     | Readonly<{
         kind: 'move';

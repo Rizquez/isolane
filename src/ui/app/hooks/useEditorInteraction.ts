@@ -35,8 +35,9 @@ import {
   finishInsertionAttempt,
 } from '@/ui/components/IsometricViewport/gestures';
 import {
-  hitTestPlacementAtScreenPoint,
-  resolveSelectionId,
+  hitTestTargetAtScreenPoint,
+  isSameSelection,
+  resolveSelection,
 } from '@/ui/components/IsometricViewport/selection';
 import {
   clientToScreen,
@@ -45,6 +46,7 @@ import {
 import { prepareViewport } from '@/ui/components/IsometricViewport/preparation';
 import type {
   ClientPosition,
+  EditorSelection,
   InsertionPreview,
   MovementPreview,
   ResourceClickToken,
@@ -54,7 +56,7 @@ import type { AppState, EditorGesture, InsertionContext } from '../types';
 import {
   canRemovePlacement,
   getGesturePointerId,
-  getPlacementPresentation,
+  getViewportPresentation,
   isEditorGestureCurrent,
   isResourceUsable,
 } from '../interaction';
@@ -64,7 +66,7 @@ type EditorInputs = Readonly<{
   activeViewId: string;
   graphicCatalog: GraphicCatalog;
   creationAvailable: boolean;
-  onSelectionChange: (id: string | null) => void;
+  onSelectionChange: (selection: EditorSelection) => void;
   onResourceChange: (id: string) => void;
   onCancelInsertion: () => void;
   onContextChange: () => void;
@@ -102,7 +104,7 @@ function releaseCapturedPointer(
 
 export function useEditorInteraction(inputs: EditorInputs) {
   const { state, activeViewId, graphicCatalog, creationAvailable } = inputs;
-  const { document, selectedPlacementId, activeResourceId } = state;
+  const { document, selection, activeResourceId } = state;
   const preparation = useMemo(
     () => prepareViewport(document, activeViewId, graphicCatalog),
     [document, activeViewId, graphicCatalog],
@@ -234,15 +236,15 @@ export function useEditorInteraction(inputs: EditorInputs) {
       cancelGesture('resize');
     if (!creationAvailable && activeResourceId !== null)
       inputs.onCancelInsertion();
-    const nextId = resolveSelectionId(
+    const nextSelection = resolveSelection(
       preparation,
-      selectedPlacementId,
+      selection,
       { documentId: previous.state.document.id, viewId: previous.activeViewId },
       { documentId: document.id, viewId: activeViewId },
     );
     const clearKey =
-      selectedPlacementId !== null && nextId === null
-        ? JSON.stringify([document.id, activeViewId, selectedPlacementId])
+      selection !== null && nextSelection === null
+        ? JSON.stringify([document.id, activeViewId, selection])
         : null;
     if (clearKey !== null && notifiedClear.current !== clearKey) {
       notifiedClear.current = clearKey;
@@ -255,7 +257,7 @@ export function useEditorInteraction(inputs: EditorInputs) {
     graphicCatalog,
     preparation,
     size,
-    selectedPlacementId,
+    selection,
     activeResourceId,
     creationAvailable,
     cancelGesture,
@@ -311,7 +313,7 @@ export function useEditorInteraction(inputs: EditorInputs) {
       viewId: activeViewId,
       resourceId,
       activeResourceId,
-      selectedPlacementId,
+      selection,
       source,
       catalog: graphicCatalog,
       preparation,
@@ -326,8 +328,9 @@ export function useEditorInteraction(inputs: EditorInputs) {
       creationAvailable,
     );
   }
-  function select(id: string | null) {
-    if (id !== selectedPlacementId) inputs.onSelectionChange(id);
+  function select(nextSelection: EditorSelection) {
+    if (!isSameSelection(nextSelection, selection))
+      inputs.onSelectionChange(nextSelection);
   }
   function isPrimaryStart(event: ReactPointerEvent<HTMLElement>) {
     return event.isPrimary && event.button === 0 && gestureRef.current === null;
@@ -358,16 +361,9 @@ export function useEditorInteraction(inputs: EditorInputs) {
         ? insertionContext(activeResourceId, 'click')
         : null;
     if (activeResourceId && !insertion) return;
-    const id = insertion
+    const target = insertion
       ? null
-      : hitTestPlacementAtScreenPoint(
-          point,
-          camera,
-          size,
-          preparation.placements,
-        );
-    const target =
-      preparation.placements.find((entry) => entry.placement.id === id) ?? null;
+      : hitTestTargetAtScreenPoint(point, camera, size, preparation);
     event.preventDefault();
     event.currentTarget.focus({ preventScroll: true });
     clickRef.current = null;
@@ -444,7 +440,8 @@ export function useEditorInteraction(inputs: EditorInputs) {
     let scene = step.gesture;
     if (scene.kind === 'pan') panBy(step.deltaX, step.deltaY);
     if (scene.kind === 'move' && scene.preparation.status === 'ready') {
-      if (gesture.scene.kind === 'pending') select(scene.target.placement.id);
+      if (gesture.scene.kind === 'pending')
+        select({ kind: 'placement', placementId: scene.target.placement.id });
       const point = clientToScreen(
         event.clientX,
         event.clientY,
@@ -565,7 +562,7 @@ export function useEditorInteraction(inputs: EditorInputs) {
       finishCapture();
       if (event.pointerType === 'mouse') updatePointer(event, bounds);
       else clearPointer();
-      if (completion.selectionId !== undefined) select(completion.selectionId);
+      if (completion.selection !== undefined) select(completion.selection);
       if (completion.request)
         inputs.onMove(completion.request, next.scene.document);
     }
@@ -684,12 +681,12 @@ export function useEditorInteraction(inputs: EditorInputs) {
         gestureRef.current,
         activeResourceId,
         preparation,
-        selectedPlacementId,
+        selection,
       )
     )
       return;
     inputs.onRemove(
-      { viewId: activeViewId, placementId: selectedPlacementId },
+      { viewId: activeViewId, placementId: selection.placementId },
       document,
     );
   }
@@ -725,8 +722,12 @@ export function useEditorInteraction(inputs: EditorInputs) {
     if (!event.repeat) requestRemoval();
   }
 
-  const { placements, selectedPlacement, selectedCellCorners } =
-    getPlacementPresentation(preparation, movement, selectedPlacementId);
+  const {
+    placements,
+    selectedPlacement,
+    selectedSurface,
+    selectedCellCorners,
+  } = getViewportPresentation(preparation, movement, selection);
   const effectiveResourceId = draggedResourceId ?? activeResourceId;
   const insertionPreview =
     ghost?.preparation === preparation &&
@@ -755,6 +756,7 @@ export function useEditorInteraction(inputs: EditorInputs) {
       navigation,
       placements,
       selectedPlacement,
+      selectedSurface,
       selectedCellCorners,
       isPanning: mode === 'pan',
       isMoving: mode === 'move',

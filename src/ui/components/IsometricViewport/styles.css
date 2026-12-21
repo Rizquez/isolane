@@ -64,6 +64,10 @@
   stroke-width: 1;
 }
 
+.viewport-surface.is-selected {
+  stroke: var(--color-selection-border);
+}
+
 .viewport-cell-highlight {
   fill: var(--color-cell-highlight);
   fill-opacity: 0.14;

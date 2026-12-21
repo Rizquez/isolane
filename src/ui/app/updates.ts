@@ -13,6 +13,8 @@ import type { GraphicCatalog } from '@/ui/resources/types';
 import type { AppState, InsertionContext } from './types';
 import type { ViewportPreparation } from '@/ui/components/IsometricViewport/types';
 
+import { isSameSelection } from '@/ui/components/IsometricViewport/selection';
+
 /** Pure state updater used by App; stale snapshots never overwrite newer data. */
 export function applyPlacementMove(
   current: DiagramDocument,
@@ -50,7 +52,7 @@ export function isCreationContextCurrent(
     context.preparation === preparation &&
     preparation.status === 'ready' &&
     state.activeResourceId === context.activeResourceId &&
-    state.selectedPlacementId === context.selectedPlacementId &&
+    isSameSelection(state.selection, context.selection) &&
     (context.source === 'drag' ||
       context.activeResourceId === context.resourceId)
   );
@@ -82,7 +84,7 @@ export function applyCreation(
     return { ...state, operationIssue: { code: 'CREATION_REJECTED', result } };
   return {
     document: result.document,
-    selectedPlacementId: request.placementId,
+    selection: { kind: 'placement', placementId: request.placementId },
     activeResourceId: null,
     operationIssue: null,
   };
@@ -97,7 +99,8 @@ export function applyRemoval(
   if (state.document !== expectedDocument) return rejectContext(state, true);
   if (
     request.viewId !== activeViewId ||
-    request.placementId !== state.selectedPlacementId ||
+    state.selection?.kind !== 'placement' ||
+    request.placementId !== state.selection.placementId ||
     state.activeResourceId !== null
   )
     return rejectContext(state);
@@ -107,7 +110,7 @@ export function applyRemoval(
   return {
     ...state,
     document: result.document,
-    selectedPlacementId: null,
+    selection: null,
     operationIssue: null,
   };
 }

@@ -1,8 +1,10 @@
+import { resolveSelectedSurface } from '@/ui/components/IsometricViewport/selection';
 import type { ViewportSize } from '@/core/camera/types';
 import type { DiagramDocument } from '@/core/diagram/types';
 import { getProjectedCellCorners } from '@/core/geometry/domain';
 import { isGestureContextCurrent } from '@/ui/components/IsometricViewport/gestures';
 import type {
+  EditorSelection,
   MovementPreview,
   ViewportPreparation,
 } from '@/ui/components/IsometricViewport/types';
@@ -79,23 +81,24 @@ export function canRemovePlacement(
   gesture: EditorGesture | null,
   activeResourceId: string | null,
   preparation: ViewportPreparation,
-  selectedPlacementId: string | null,
-): selectedPlacementId is string {
+  selection: EditorSelection,
+): selection is Extract<EditorSelection, { kind: 'placement' }> {
   return (
     !gesture &&
     activeResourceId === null &&
     preparation.status === 'ready' &&
-    !!selectedPlacementId &&
+    selection?.kind === 'placement' &&
+    !!selection.placementId &&
     preparation.placements.some(
-      (entry) => entry.placement.id === selectedPlacementId,
+      (entry) => entry.placement.id === selection.placementId,
     )
   );
 }
 
-export function getPlacementPresentation(
+export function getViewportPresentation(
   preparation: ViewportPreparation,
   movement: MovementPreview | null,
-  selectedPlacementId: string | null,
+  selection: EditorSelection,
 ) {
   const placements =
     preparation.status === 'ready'
@@ -104,10 +107,19 @@ export function getPlacementPresentation(
         : preparation.placements
       : [];
   const selectedPlacement =
-    placements.find((entry) => entry.placement.id === selectedPlacementId) ??
-    null;
+    selection?.kind === 'placement'
+      ? (placements.find(
+          (entry) => entry.placement.id === selection.placementId,
+        ) ?? null)
+      : null;
+  const selectedSurface = resolveSelectedSurface(preparation, selection);
   const selectedCellCorners = selectedPlacement
     ? getProjectedCellCorners(selectedPlacement.placement.cell)
     : null;
-  return { placements, selectedPlacement, selectedCellCorners };
+  return {
+    placements,
+    selectedPlacement,
+    selectedSurface,
+    selectedCellCorners,
+  };
 }

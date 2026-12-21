@@ -1,16 +1,28 @@
-import { screenToProjected } from '@/core/camera/domain';
+import { screenToLogical, screenToProjected } from '@/core/camera/domain';
 import type { Camera, ViewportSize } from '@/core/camera/types';
-import type { ProjectedPoint, ScreenPoint } from '@/core/geometry/types';
+import type {
+  LogicalPoint,
+  ProjectedPoint,
+  ScreenPoint,
+} from '@/core/geometry/types';
 import type { IsometricResourceGraphic } from '@/ui/resources/types';
 import { HIT_BOUNDARY_TOLERANCE } from './constants';
 import type {
+  EditorSelection,
   FixedSupportLayout,
   IsometricResourceLayout,
   PreparedPlacement,
+  PreparedSurface,
   ProjectedHitBounds,
   SelectionScope,
   ViewportPreparation,
+  ViewportGesture,
 } from './types';
+
+import { isInsideViewport } from './navigation';
+
+// Logical distance only; placement hit tolerance remains in projected units.
+const SURFACE_HIT_BOUNDARY_TOLERANCE = 1e-9;
 
 export function getIsometricHitBounds(
   graphic: IsometricResourceGraphic,
@@ -134,30 +146,102 @@ export function hitTestPlacementAtScreenPoint(
   return hitTestPlacement(screenToProjected(point, camera, size), placements);
 }
 
+export function hitTestSurface(
+  point: LogicalPoint,
+  surfaces: readonly PreparedSurface[],
+): string | null {
+  if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
+  for (let index = surfaces.length - 1; index >= 0; index -= 1) {
+    const { surface } = surfaces[index];
+    const { position, width, depth } = surface.rectangle;
+    if (
+      point.x >= position.x - SURFACE_HIT_BOUNDARY_TOLERANCE &&
+      point.x <= position.x + width + SURFACE_HIT_BOUNDARY_TOLERANCE &&
+      point.y >= position.y - SURFACE_HIT_BOUNDARY_TOLERANCE &&
+      point.y <= position.y + depth + SURFACE_HIT_BOUNDARY_TOLERANCE
+    )
+      return surface.id;
+  }
+  return null;
+}
+
+export function hitTestTargetAtScreenPoint(
+  point: ScreenPoint,
+  camera: Camera,
+  size: ViewportSize,
+  preparation: ViewportPreparation,
+): ViewportGesture['target'] {
+  if (preparation.status !== 'ready' || !isInsideViewport(point, size))
+    return null;
+  const placementId = hitTestPlacementAtScreenPoint(
+    point,
+    camera,
+    size,
+    preparation.placements,
+  );
+  if (placementId !== null)
+    return (
+      preparation.placements.find(
+        (entry) => entry.placement.id === placementId,
+      ) ?? null
+    );
+  const surfaceId = hitTestSurface(
+    screenToLogical(point, camera, size),
+    preparation.surfaces,
+  );
+  return (
+    preparation.surfaces.find((entry) => entry.surface.id === surfaceId) ?? null
+  );
+}
+
+export function isSameSelection(
+  first: EditorSelection,
+  second: EditorSelection,
+): boolean {
+  if (first === second) return true;
+  if (first === null || second === null) return false;
+  if (first.kind === 'placement')
+    return (
+      second.kind === 'placement' && first.placementId === second.placementId
+    );
+  return second.kind === 'surface' && first.surfaceId === second.surfaceId;
+}
+
 export function resolveSelectedPlacement(
   preparation: ViewportPreparation,
-  selectedPlacementId: string | null,
+  selection: EditorSelection,
 ): PreparedPlacement | null {
-  return preparation.status === 'ready' && selectedPlacementId !== null
+  return preparation.status === 'ready' && selection?.kind === 'placement'
     ? (preparation.placements.find(
-        (entry) => entry.placement.id === selectedPlacementId,
+        (entry) => entry.placement.id === selection.placementId,
       ) ?? null)
     : null;
 }
 
-export function resolveSelectionId(
+export function resolveSelectedSurface(
   preparation: ViewportPreparation,
-  selectedPlacementId: string | null,
+  selection: EditorSelection,
+): PreparedSurface | null {
+  return preparation.status === 'ready' && selection?.kind === 'surface'
+    ? (preparation.surfaces.find(
+        (entry) => entry.surface.id === selection.surfaceId,
+      ) ?? null)
+    : null;
+}
+
+export function resolveSelection(
+  preparation: ViewportPreparation,
+  selection: EditorSelection,
   previousScope: SelectionScope,
   scope: SelectionScope,
-): string | null {
+): EditorSelection {
   if (
     previousScope.documentId !== scope.documentId ||
     previousScope.viewId !== scope.viewId
   )
     return null;
-  return (
-    resolveSelectedPlacement(preparation, selectedPlacementId)?.placement.id ??
-    null
-  );
+  const exists =
+    resolveSelectedPlacement(preparation, selection) !== null ||
+    resolveSelectedSurface(preparation, selection) !== null;
+  return exists ? selection : null;
 }

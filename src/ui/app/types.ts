@@ -7,6 +7,7 @@ import type { GraphicCatalog } from '@/ui/resources/types';
 import type { ViewportSize } from '@/core/camera/types';
 import type {
   ClientPosition,
+  EditorSelection,
   ViewportGesture,
   ViewportPreparation,
 } from '@/ui/components/IsometricViewport/types';
@@ -27,7 +28,7 @@ type AppOperationIssue =
 
 export type AppState = Readonly<{
   document: DiagramDocument;
-  selectedPlacementId: string | null;
+  selection: EditorSelection;
   activeResourceId: string | null;
   operationIssue: AppOperationIssue | null;
 }>;
@@ -39,7 +40,7 @@ export type InsertionContext = Readonly<{
   resourceId: string;
   activeResourceId: string | null;
   source: 'click' | 'drag';
-  selectedPlacementId: string | null;
+  selection: EditorSelection;
   catalog: GraphicCatalog;
   preparation: ViewportPreparation;
 }>;

@@ -8,6 +8,7 @@ import { PAN_THRESHOLD } from './constants';
 import { isInsideViewport } from './navigation';
 import type {
   ClientPosition,
+  EditorSelection,
   InsertionPreview,
   PanGesture,
   ResourceClickToken,
@@ -96,7 +97,11 @@ export function advanceViewportGesture(
       deltaX: 0,
       deltaY: 0,
     };
-  if (gesture.kind === 'pending' && gesture.target)
+  if (
+    gesture.kind === 'pending' &&
+    gesture.target &&
+    'placement' in gesture.target
+  )
     return {
       gesture: {
         ...gesture,
@@ -115,6 +120,15 @@ export function advanceViewportGesture(
   };
 }
 
+function getTargetSelection(
+  target: ViewportGesture['target'],
+): EditorSelection {
+  if (target === null) return null;
+  if ('placement' in target)
+    return { kind: 'placement', placementId: target.placement.id };
+  return { kind: 'surface', surfaceId: target.surface.id };
+}
+
 /**
  * Consumed by the hook before releasing capture or calling the parent.
  * Passing the consumed (null) gesture cannot produce another request.
@@ -124,11 +138,11 @@ export function finishViewportGesture(
   point: ScreenPoint,
 ): Readonly<{
   gesture: null;
-  selectionId: string | null | undefined;
+  selection: EditorSelection | undefined;
   request: MovePlacementRequest | null;
 }> {
   if (!gesture || !isInsideViewport(point, gesture.size))
-    return { gesture: null, selectionId: undefined, request: null };
+    return { gesture: null, selection: undefined, request: null };
   if (gesture.kind === 'pending') {
     const click = getGestureClickPoint(
       {
@@ -142,7 +156,7 @@ export function finishViewportGesture(
     );
     return {
       gesture: null,
-      selectionId: click ? (gesture.target?.placement.id ?? null) : undefined,
+      selection: click ? getTargetSelection(gesture.target) : undefined,
       request: null,
     };
   }
@@ -159,7 +173,7 @@ export function finishViewportGesture(
           cell: { x: cell.x, y: cell.y },
         }
       : null;
-  return { gesture: null, selectionId: undefined, request };
+  return { gesture: null, selection: undefined, request };
 }
 
 export function advanceResourceDrag(

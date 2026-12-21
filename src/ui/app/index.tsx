@@ -3,6 +3,7 @@ import type { CreateElementPlacementRequest } from '@/core/diagram/types';
 import type { Cell } from '@/core/geometry/types';
 import { IsometricViewport } from '@/ui/components/IsometricViewport';
 import { ResourcePanel } from '@/ui/components/ResourcePanel';
+import { isSameSelection } from '@/ui/components/IsometricViewport/selection';
 import { prepareInsertionPreview } from '@/ui/components/IsometricViewport/insertion';
 import { GRAPHIC_CATALOG, GRAPHIC_COLLECTIONS } from '@/ui/resources/catalog';
 import { DEMO_ACTIVE_VIEW_ID, DEMO_DOCUMENT } from './demo';
@@ -55,7 +56,7 @@ function formatOperationIssue(
 function App() {
   const [state, setState] = useState<AppState>({
     document: DEMO_DOCUMENT,
-    selectedPlacementId: null,
+    selection: null,
     activeResourceId: null,
     operationIssue: null,
   });
@@ -128,11 +129,11 @@ function App() {
     activeViewId: DEMO_ACTIVE_VIEW_ID,
     graphicCatalog: GRAPHIC_CATALOG,
     creationAvailable,
-    onSelectionChange: (id) =>
+    onSelectionChange: (selection) =>
       setState((current) =>
-        current.selectedPlacementId === id
+        isSameSelection(current.selection, selection)
           ? current
-          : { ...current, selectedPlacementId: id, operationIssue: null },
+          : { ...current, selection, operationIssue: null },
       ),
     onResourceChange: (id) =>
       setState((current) => ({

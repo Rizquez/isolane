@@ -59,6 +59,7 @@ function getViewportStatusMessage(
   invalidDestination: boolean,
   isMoving: boolean,
   selectedPlacement: IsometricViewportProps['selectedPlacement'],
+  selectedSurface: IsometricViewportProps['selectedSurface'],
 ): string {
   if (insertionActive) {
     if (invalidDestination) return 'Invalid insertion destination.';
@@ -70,6 +71,8 @@ function getViewportStatusMessage(
     return `Moving: ${selectedPlacement.element.name} to ${formatCellCoordinates(selectedPlacement.placement.cell)}.`;
   if (selectedPlacement)
     return `Selected: ${selectedPlacement.element.name} ${formatCellCoordinates(selectedPlacement.placement.cell)}. Placement ${selectedPlacement.placement.id}.`;
+  if (selectedSurface)
+    return `Selected surface: ${selectedSurface.surface.id}.`;
   return 'No selection.';
 }
 
@@ -114,6 +117,7 @@ export function IsometricViewport({
   navigation,
   placements,
   selectedPlacement,
+  selectedSurface,
   selectedCellCorners,
   isPanning,
   isMoving,
@@ -153,11 +157,13 @@ export function IsometricViewport({
       onPointerLeave={onPointerLeave}
     >
       <span id={instructionsId} className="viewport-instructions">
-        Click an element to select it or drag it to move it between cells.
-        Activate a resource in the panel and click a cell, or drag it from the
-        panel. Remove placement, Delete or Backspace remove only the selected
-        placement. Drag the background to pan and use the wheel to zoom in or
-        out. Escape cancels movement and clears the selection.
+        Click an element to select it or drag it to move it between cells. Click
+        a free area of a surface to select it. Click the background to clear the
+        selection. Activate a resource in the panel and click a cell, or drag it
+        from the panel. Remove placement, Delete or Backspace remove only the
+        selected placement. Drag surfaces or the background to pan and use the
+        wheel to zoom in or out. Escape cancels movement and clears the
+        selection.
       </span>
       <span
         className="viewport-selection-status"
@@ -169,6 +175,7 @@ export function IsometricViewport({
           invalidDestination,
           isMoving,
           selectedPlacement,
+          selectedSurface,
         )}
       </span>
       {renderViewportDiagnostics(preparation)}
@@ -201,7 +208,7 @@ export function IsometricViewport({
             {preparation.surfaces.map(({ surface, points }) => (
               <polygon
                 key={surface.id}
-                className="viewport-surface"
+                className={`viewport-surface${selectedSurface?.surface.id === surface.id ? ' is-selected' : ''}`}
                 points={points}
                 vectorEffect="non-scaling-stroke"
               />
