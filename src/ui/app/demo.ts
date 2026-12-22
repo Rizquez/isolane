@@ -7,15 +7,32 @@ export const DEMO_DOCUMENT: DiagramDocument = {
   id: 'demo-diagram',
   resources: DOCUMENT_RESOURCES,
   elements: [
-    { id: 'element-server', name: 'Server', resourceId: 'resource-server' },
-    { id: 'element-storage', name: 'Storage', resourceId: 'resource-storage' },
     {
+      groupId: null,
+      id: 'element-server',
+      name: 'Server',
+      resourceId: 'resource-server',
+    },
+    {
+      groupId: null,
+      id: 'element-storage',
+      name: 'Storage',
+      resourceId: 'resource-storage',
+    },
+    {
+      groupId: null,
       id: 'element-switch',
       name: 'Switch-module',
       resourceId: 'resource-switch',
     },
-    { id: 'element-api', name: 'API', resourceId: 'resource-api' },
     {
+      groupId: null,
+      id: 'element-api',
+      name: 'API',
+      resourceId: 'resource-api',
+    },
+    {
+      groupId: null,
       id: 'element-server-secondary',
       name: 'Secondary server',
       resourceId: 'resource-server',

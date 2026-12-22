@@ -9,6 +9,7 @@ import type {
   RenameFunctionalGroupResult,
   RemoveFunctionalGroupResult,
   SetSurfaceGroupResult,
+  SetElementGroupResult,
 } from '@/core/diagram/types';
 import type { GraphicCatalog } from '@/ui/resources/types';
 import type { ViewportSize } from '@/core/camera/types';
@@ -29,7 +30,8 @@ type AppOperationIssue =
         | CreateFunctionalGroupResult
         | RenameFunctionalGroupResult
         | RemoveFunctionalGroupResult
-        | SetSurfaceGroupResult,
+        | SetSurfaceGroupResult
+        | SetElementGroupResult,
         { status: 'created' | 'renamed' | 'removed' | 'updated' | 'unchanged' }
       >;
     }>

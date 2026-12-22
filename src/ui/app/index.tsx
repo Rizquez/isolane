@@ -9,11 +9,13 @@ import { IsometricViewport } from '@/ui/components/IsometricViewport';
 import { ResourcePanel } from '@/ui/components/ResourcePanel';
 import { FunctionalGroupPanel } from '@/ui/components/FunctionalGroupPanel';
 import { SurfaceProperties } from '@/ui/components/SurfaceProperties';
+import { ElementProperties } from '@/ui/components/ElementProperties';
 import {
   applyGroupCreation,
   applyGroupRename,
   applyGroupRemoval,
   applySurfaceGroup,
+  applyElementGroup,
 } from './groupUpdates';
 import { isSameSelection } from '@/ui/components/IsometricViewport/selection';
 import { prepareInsertionPreview } from '@/ui/components/IsometricViewport/insertion';
@@ -237,6 +239,7 @@ function App() {
       ),
   });
   const selectedSurface = viewport.selectedSurface?.surface ?? null;
+  const selectedPlacement = viewport.selectedPlacement;
   const activeView = state.document.views.find(
     (view) => view.id === DEMO_ACTIVE_VIEW_ID,
   );
@@ -294,29 +297,58 @@ function App() {
               );
             }}
           />
-          <SurfaceProperties
-            surface={selectedSurface}
-            surfaces={activeView ? activeView.surfaces : []}
-            groups={state.document.groups}
-            disabled={!canManageGroups}
-            onGroupChange={(groupId) => {
-              if (!isGroupOperationAvailable() || !selectedSurface) return;
-              const expected = state.document;
-              const request = {
-                viewId: DEMO_ACTIVE_VIEW_ID,
-                surfaceId: selectedSurface.id,
-                groupId,
-              };
-              setState((current) =>
-                applySurfaceGroup(
-                  current,
-                  request,
-                  expected,
-                  DEMO_ACTIVE_VIEW_ID,
-                ),
-              );
-            }}
-          />
+          {selectedPlacement ? (
+            <ElementProperties
+              element={selectedPlacement.element}
+              groups={state.document.groups}
+              disabled={!canManageGroups}
+              onGroupChange={(groupId) => {
+                if (!isGroupOperationAvailable()) return;
+                const expected = state.document;
+                const context = {
+                  viewId: DEMO_ACTIVE_VIEW_ID,
+                  placementId: selectedPlacement.placement.id,
+                };
+                const request = {
+                  elementId: selectedPlacement.element.id,
+                  groupId,
+                };
+                setState((current) =>
+                  applyElementGroup(
+                    current,
+                    request,
+                    expected,
+                    context,
+                    DEMO_ACTIVE_VIEW_ID,
+                  ),
+                );
+              }}
+            />
+          ) : (
+            <SurfaceProperties
+              surface={selectedSurface}
+              surfaces={activeView ? activeView.surfaces : []}
+              groups={state.document.groups}
+              disabled={!canManageGroups}
+              onGroupChange={(groupId) => {
+                if (!isGroupOperationAvailable() || !selectedSurface) return;
+                const expected = state.document;
+                const request = {
+                  viewId: DEMO_ACTIVE_VIEW_ID,
+                  surfaceId: selectedSurface.id,
+                  groupId,
+                };
+                setState((current) =>
+                  applySurfaceGroup(
+                    current,
+                    request,
+                    expected,
+                    DEMO_ACTIVE_VIEW_ID,
+                  ),
+                );
+              }}
+            />
+          )}
         </div>
         {!creationAvailable && (
           <p className="app-operation-issue" role="status">

@@ -1,3 +1,9 @@
+import {
+  resolveCellGroup,
+  resolveMoveGroup,
+  updateElementGroup,
+  clearGroupMemberships,
+} from './membership';
 import { getRectangleCorners } from '@/core/geometry/domain';
 import type { Cell, LogicalRectangle } from '@/core/geometry/types';
 import type {
@@ -25,6 +31,8 @@ import type {
   SetSurfaceGroupRequest,
   SetSurfaceGroupResult,
   DiagramView,
+  SetElementGroupRequest,
+  SetElementGroupResult,
 } from './types';
 
 function isBlank(value: string): boolean {
@@ -205,6 +213,15 @@ export function validateDiagram(
   });
 
   validateSurfaceAssociations(document, groupIds, issues);
+  document.elements.forEach((element, index) => {
+    if (element.groupId !== null)
+      validateReference(
+        element.groupId,
+        `$.elements[${index}].groupId`,
+        groupIds,
+        issues,
+      );
+  });
   return issues;
 }
 
@@ -245,6 +262,21 @@ export function movePlacement(
     placement.cell.y === request.cell.y
   )
     return { status: 'unchanged', document };
+  const element = document.elements.find(
+    (entry) => entry.id === placement.elementId,
+  );
+  if (!element)
+    return {
+      status: 'invalid-document',
+      issues: [
+        {
+          code: 'MISSING_REFERENCE',
+          path: `$.views[${viewIndex}].placements[${placementIndex}].elementId`,
+        },
+      ],
+    };
+  const groupId = resolveMoveGroup(view, element, placement.cell, request.cell);
+  const elements = updateElementGroup(document.elements, element, groupId);
   const placements = view.placements.map((entry, index) =>
     index === placementIndex
       ? { ...placement, cell: { x: request.cell.x, y: request.cell.y } }
@@ -254,6 +286,7 @@ export function movePlacement(
     status: 'moved',
     document: {
       ...document,
+      elements,
       views: document.views.map((entry, index) =>
         index === viewIndex ? { ...view, placements } : entry,
       ),
@@ -285,6 +318,7 @@ export function createElementPlacement(
     id: request.elementId,
     name: resource.name,
     resourceId: resource.id,
+    groupId: resolveCellGroup(view, request.cell),
   };
   const placement = {
     id: request.placementId,
@@ -579,6 +613,7 @@ export function removeFunctionalGroup(
     document: {
       ...document,
       groups: document.groups.filter((entry) => entry !== group),
+      elements: clearGroupMemberships(document.elements, group.id),
       views: removeGroupAssociations(document.views, group.id),
     },
   };
@@ -649,6 +684,36 @@ export function setSurfaceGroup(
             }
           : entry,
       ),
+    },
+  };
+}
+
+/** Precedence: document, element lookup, request group identity/existence, unchanged. */
+export function setElementGroup(
+  document: DiagramDocument,
+  request: SetElementGroupRequest,
+): SetElementGroupResult {
+  const issues = validateDiagram(document);
+  if (issues.length) return { status: 'invalid-document', issues };
+  const element = document.elements.find(
+    (entry) => entry.id === request.elementId,
+  );
+  if (!element)
+    return { status: 'missing-element', elementId: request.elementId };
+  if (request.groupId !== null) {
+    const idIssues: DiagramIssue[] = [];
+    if (!validateId(request.groupId, '$.groupId', idIssues))
+      return { status: 'invalid-group-id', issues: idIssues };
+    if (!document.groups.some((group) => group.id === request.groupId))
+      return { status: 'missing-group', groupId: request.groupId };
+  }
+  if (element.groupId === request.groupId)
+    return { status: 'unchanged', document };
+  return {
+    status: 'updated',
+    document: {
+      ...document,
+      elements: updateElementGroup(document.elements, element, request.groupId),
     },
   };
 }

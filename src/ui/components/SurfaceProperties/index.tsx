@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import type { FunctionalGroup, VisualSurface } from '@/core/diagram/types';
+import { FunctionalGroupSelect } from '@/ui/components/FunctionalGroupSelect';
 import './styles.css';
 
 type SurfacePropertiesProps = Readonly<{
@@ -10,6 +11,17 @@ type SurfacePropertiesProps = Readonly<{
   onGroupChange: (groupId: string | null) => void;
 }>;
 
+function getOccupiedGroups(
+  surfaces: readonly VisualSurface[],
+  surfaceId: string,
+): ReadonlySet<string> {
+  const ids = new Set<string>();
+  for (const surface of surfaces)
+    if (surface.id !== surfaceId && surface.groupId !== null)
+      ids.add(surface.groupId);
+  return ids;
+}
+
 export function SurfaceProperties({
   surface,
   surfaces,
@@ -18,45 +30,21 @@ export function SurfaceProperties({
   onGroupChange,
 }: SurfacePropertiesProps) {
   const headingId = useId();
-  const selectId = useId();
   return (
     <section className="surface-properties" aria-labelledby={headingId}>
       <h2 id={headingId}>Properties</h2>
       {!surface ? (
-        <p>Select a surface to view its properties.</p>
+        <p>Select an element or surface to view its properties.</p>
       ) : (
         <>
           <p>Surface</p>
-          <label htmlFor={selectId}>Functional group</label>
-          <select
-            id={selectId}
-            value={surface.groupId === null ? '' : surface.groupId}
+          <FunctionalGroupSelect
+            groups={groups}
+            value={surface.groupId}
             disabled={disabled}
-            onChange={(event) =>
-              onGroupChange(
-                event.target.value === '' ? null : event.target.value,
-              )
-            }
-          >
-            <option value="">Unassigned</option>
-            {groups.map((group) => (
-              <option
-                key={group.id}
-                value={group.id}
-                disabled={surfaces.some(
-                  (entry) =>
-                    entry.id !== surface.id && entry.groupId === group.id,
-                )}
-              >
-                {group.name}
-                {groups.some(
-                  (other) => other.id !== group.id && other.name === group.name,
-                )
-                  ? ` (${group.id})`
-                  : ''}
-              </option>
-            ))}
-          </select>
+            disabledGroupIds={getOccupiedGroups(surfaces, surface.id)}
+            onChange={onGroupChange}
+          />
         </>
       )}
     </section>

@@ -9,6 +9,7 @@ export type ModelElement = Readonly<{
   id: string;
   name: string;
   resourceId: string;
+  groupId: string | null;
 }>;
 
 export type FunctionalGroup = Readonly<{
@@ -191,3 +192,15 @@ export type SetSurfaceGroupResult =
       groupId: string;
       issues: readonly DiagramIssue[];
     }>;
+
+export type SetElementGroupRequest = Readonly<{
+  elementId: string;
+  groupId: string | null;
+}>;
+
+export type SetElementGroupResult =
+  | Readonly<{ status: 'updated' | 'unchanged'; document: DiagramDocument }>
+  | Readonly<{ status: 'invalid-document'; issues: readonly DiagramIssue[] }>
+  | Readonly<{ status: 'missing-element'; elementId: string }>
+  | Readonly<{ status: 'invalid-group-id'; issues: readonly DiagramIssue[] }>
+  | Readonly<{ status: 'missing-group'; groupId: string }>;
