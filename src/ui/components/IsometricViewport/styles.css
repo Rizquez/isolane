@@ -160,3 +160,10 @@
   fill: var(--color-selection-border);
   pointer-events: none;
 }
+
+.viewport-surface-name {
+  fill: var(--color-text-primary);
+  font-size: 12px;
+  white-space: pre;
+  pointer-events: none;
+}

@@ -1,4 +1,6 @@
 import { useId } from 'react';
+import { projectedToScreen } from '@/core/camera/domain';
+import type { Camera, ViewportSize } from '@/core/camera/types';
 import { TILE_HEIGHT, TILE_WIDTH } from '@/core/geometry/constants.ts';
 import type { Cell } from '@/core/geometry/types';
 import { interleaveInsertionPreview } from './insertion';
@@ -6,10 +8,32 @@ import { SURFACE_HANDLE_SIZE } from './constants';
 import type {
   IsometricViewportProps,
   PreparedGraphic,
+  PreparedSurface,
   ViewportPreparation,
 } from './types';
 import { serializeCameraTransform, serializeSvgPoints } from './graphics';
 import './styles.css';
+
+function renderSurfaceName(
+  entry: PreparedSurface,
+  camera: Camera,
+  size: ViewportSize,
+) {
+  if (entry.groupName === null) return null;
+  const point = projectedToScreen(entry.corners[0], camera, size);
+  if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
+  return (
+    <text
+      key={entry.surface.id}
+      className="viewport-surface-name"
+      x={point.x}
+      y={point.y - 8}
+      textAnchor="middle"
+    >
+      {entry.groupName}
+    </text>
+  );
+}
 
 function formatCellCoordinates(cell: Cell): string {
   return `(${cell.x},${cell.y})`;
@@ -295,6 +319,9 @@ export function IsometricViewport({
                 </g>
               ),
             )}
+          </g>
+          <g className="viewport-surface-names" pointerEvents="none">
+            {surfaces.map((entry) => renderSurfaceName(entry, camera, size))}
           </g>
           <g
             className="viewport-surface-handles"

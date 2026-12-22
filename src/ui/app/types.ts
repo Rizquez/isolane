@@ -5,6 +5,10 @@ import type {
   CreateSurfaceResult,
   RemoveSurfaceResult,
   UpdateSurfaceRectangleResult,
+  CreateFunctionalGroupResult,
+  RenameFunctionalGroupResult,
+  RemoveFunctionalGroupResult,
+  SetSurfaceGroupResult,
 } from '@/core/diagram/types';
 import type { GraphicCatalog } from '@/ui/resources/types';
 import type { ViewportSize } from '@/core/camera/types';
@@ -19,6 +23,16 @@ import type {
 } from '@/ui/components/IsometricViewport/types';
 
 type AppOperationIssue =
+  | Readonly<{
+      code: 'GROUP_OPERATION_REJECTED';
+      result: Exclude<
+        | CreateFunctionalGroupResult
+        | RenameFunctionalGroupResult
+        | RemoveFunctionalGroupResult
+        | SetSurfaceGroupResult,
+        { status: 'created' | 'renamed' | 'removed' | 'updated' | 'unchanged' }
+      >;
+    }>
   | Readonly<{
       code: 'SURFACE_UPDATE_REJECTED';
       result: Exclude<

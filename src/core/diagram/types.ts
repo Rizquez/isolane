@@ -25,6 +25,7 @@ export type ElementPlacement = Readonly<{
 export type VisualSurface = Readonly<{
   id: string;
   rectangle: LogicalRectangle;
+  groupId: string | null;
 }>;
 
 export type DiagramView = Readonly<{
@@ -49,7 +50,8 @@ export type DiagramIssue = Readonly<{
     | 'MISSING_REFERENCE'
     | 'INVALID_CELL'
     | 'INVALID_RECTANGLE'
-    | 'INVALID_NAME';
+    | 'INVALID_NAME'
+    | 'DUPLICATE_GROUP_ASSOCIATION';
   path: string;
 }>;
 
@@ -168,3 +170,24 @@ export type RemoveFunctionalGroupResult =
   | Readonly<{ status: 'removed'; document: DiagramDocument }>
   | Readonly<{ status: 'invalid-document'; issues: readonly DiagramIssue[] }>
   | Readonly<{ status: 'missing-group'; groupId: string }>;
+
+export type SetSurfaceGroupRequest = Readonly<{
+  viewId: string;
+  surfaceId: string;
+  groupId: string | null;
+}>;
+
+export type SetSurfaceGroupResult =
+  | Readonly<{ status: 'updated' | 'unchanged'; document: DiagramDocument }>
+  | Readonly<{ status: 'invalid-document'; issues: readonly DiagramIssue[] }>
+  | Readonly<{ status: 'missing-view'; viewId: string }>
+  | Readonly<{ status: 'missing-surface'; viewId: string; surfaceId: string }>
+  | Readonly<{ status: 'invalid-group-id'; issues: readonly DiagramIssue[] }>
+  | Readonly<{ status: 'missing-group'; groupId: string }>
+  | Readonly<{
+      status: 'duplicate-group-association';
+      viewId: string;
+      surfaceId: string;
+      groupId: string;
+      issues: readonly DiagramIssue[];
+    }>;

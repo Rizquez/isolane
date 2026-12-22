@@ -70,3 +70,14 @@
   border-color: var(--color-selection-border);
   color: var(--color-selection-border);
 }
+
+.app-sidebar-sections {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+}

@@ -51,6 +51,7 @@ export const DEMO_DOCUMENT: DiagramDocument = {
       surfaces: [
         {
           id: 'surface-main',
+          groupId: null,
           rectangle: {
             position: { space: 'logical', x: -1, y: -1 },
             width: 4,

@@ -114,6 +114,7 @@ export type PreparedPlacement = Readonly<{
 
 export type PreparedSurface = Readonly<{
   surface: VisualSurface;
+  groupName: string | null;
   points: string;
   corners: ProjectedRectangleCorners;
 }>;

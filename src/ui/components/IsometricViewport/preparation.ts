@@ -5,6 +5,7 @@ import type {
   DiagramView,
   ElementPlacement,
   ModelElement,
+  FunctionalGroup,
 } from '@/core/diagram/types';
 import { getProjectedRectangleCorners } from '@/core/geometry/domain.ts';
 import type {
@@ -132,9 +133,13 @@ export function prepareSurfaceRectangle(
 function prepareSurfaces(
   view: DiagramView,
   viewIndex: number,
+  groups: ReadonlyMap<string, FunctionalGroup>,
 ):
   | Readonly<{ status: 'ready'; surfaces: readonly PreparedSurface[] }>
-  | Extract<ViewportPreparation, { status: 'geometry-error' }> {
+  | Extract<
+      ViewportPreparation,
+      { status: 'geometry-error' | 'invalid-document' }
+    > {
   const surfaces: PreparedSurface[] = [];
   for (const [index, surface] of view.surfaces.entries()) {
     const result = prepareSurfaceRectangle(surface);
@@ -150,7 +155,23 @@ function prepareSurfaces(
           },
         ],
       };
-    surfaces.push({ surface, points: result.points, corners: result.corners });
+    const group = surface.groupId === null ? null : groups.get(surface.groupId);
+    if (surface.groupId !== null && !group)
+      return {
+        status: 'invalid-document',
+        issues: [
+          {
+            code: 'MISSING_REFERENCE',
+            path: `$.views[${viewIndex}].surfaces[${index}].groupId`,
+          },
+        ],
+      };
+    surfaces.push({
+      surface,
+      groupName: group ? group.name : null,
+      points: result.points,
+      corners: result.corners,
+    });
   }
   return { status: 'ready', surfaces };
 }
@@ -191,7 +212,8 @@ export function prepareViewport(
     placements.push(result.entry);
   }
 
-  const surfaces = prepareSurfaces(view, viewIndex);
+  const groups = new Map(document.groups.map((group) => [group.id, group]));
+  const surfaces = prepareSurfaces(view, viewIndex, groups);
   if (surfaces.status !== 'ready') return surfaces;
 
   return {

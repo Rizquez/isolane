@@ -1,0 +1,82 @@
+.functional-group-panel {
+  flex-shrink: 0;
+  font-size: 0.875rem;
+}
+.functional-group-panel summary {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 600;
+  padding: 0.6rem 0.2rem;
+}
+.functional-group-panel summary::-webkit-details-marker {
+  display: none;
+}
+.functional-group-panel summary::before {
+  content: '▸';
+  width: 0.65rem;
+}
+.functional-group-panel[open] summary::before {
+  content: '▾';
+}
+.functional-group-panel summary small {
+  margin-left: auto;
+  opacity: 0.7;
+  font-weight: 400;
+}
+.functional-group-panel form {
+  display: grid;
+  gap: 0.4rem;
+}
+.functional-group-panel input,
+.functional-group-panel button {
+  min-width: 0;
+  width: 100%;
+  padding: 0.4rem;
+  border: 1px solid var(--color-grid-line);
+  border-radius: 0.4rem;
+  color: var(--color-text-primary);
+  background: var(--color-background);
+  font: inherit;
+}
+.functional-group-panel button {
+  cursor: pointer;
+}
+.functional-group-panel :disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.functional-group-panel :focus-visible {
+  outline: 2px solid var(--color-selection-border);
+  outline-offset: -2px;
+}
+.functional-group-panel ul {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.functional-group-panel li {
+  display: grid;
+  gap: 0.4rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--color-grid-line);
+}
+.functional-group-name,
+.functional-group-id {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.functional-group-id {
+  opacity: 0.7;
+}
+.functional-group-actions {
+  display: flex;
+  gap: 0.35rem;
+}
+.functional-group-panel p {
+  margin: 0.5rem 0;
+}

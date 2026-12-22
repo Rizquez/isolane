@@ -975,7 +975,18 @@ export function useEditorInteraction(inputs: EditorInputs) {
     ghost.preview.resourceId === effectiveResourceId
       ? ghost.preview
       : null;
+  function isGroupOperationAvailable(): boolean {
+    return (
+      mode === 'idle' &&
+      gestureRef.current === null &&
+      latest.current.state.tool === null &&
+      latest.current.preparation.status === 'ready'
+    );
+  }
   return {
+    canManageGroups:
+      mode === 'idle' && tool === null && preparation.status === 'ready',
+    isGroupOperationAvailable,
     preparation,
     rootRef,
     onPointerMove,

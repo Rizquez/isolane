@@ -22,6 +22,9 @@ import type {
   RenameFunctionalGroupResult,
   RemoveFunctionalGroupRequest,
   RemoveFunctionalGroupResult,
+  SetSurfaceGroupRequest,
+  SetSurfaceGroupResult,
+  DiagramView,
 } from './types';
 
 function isBlank(value: string): boolean {
@@ -130,6 +133,26 @@ function validateCreationRequest(
   return issues;
 }
 
+function validateSurfaceAssociations(
+  document: DiagramDocument,
+  groupIds: ReadonlySet<string>,
+  issues: DiagramIssue[],
+): void {
+  document.views.forEach((view, viewIndex) => {
+    const associatedIds = new Set<string>();
+    view.surfaces.forEach((surface, index) => {
+      if (surface.groupId === null) return;
+      const path = `$.views[${viewIndex}].surfaces[${index}].groupId`;
+      const issueCount = issues.length;
+      validateReference(surface.groupId, path, groupIds, issues);
+      if (issues.length !== issueCount) return;
+      if (associatedIds.has(surface.groupId))
+        issues.push({ code: 'DUPLICATE_GROUP_ASSOCIATION', path });
+      associatedIds.add(surface.groupId);
+    });
+  });
+}
+
 export function validateDiagram(
   document: DiagramDocument,
 ): readonly DiagramIssue[] {
@@ -181,6 +204,7 @@ export function validateDiagram(
     validateGroupName(group.name, `${path}.name`, issues);
   });
 
+  validateSurfaceAssociations(document, groupIds, issues);
   return issues;
 }
 
@@ -345,6 +369,7 @@ export function createSurface(
   const { position, width, depth } = request.rectangle;
   const surface: VisualSurface = {
     id: request.surfaceId,
+    groupId: null,
     rectangle: {
       position: { space: 'logical', x: position.x, y: position.y },
       width,
@@ -520,7 +545,26 @@ export function renameFunctionalGroup(
   };
 }
 
-/** Remove only the requested document-level group; other entities remain intact. */
+function removeGroupAssociations(
+  views: readonly DiagramView[],
+  groupId: string,
+): readonly DiagramView[] {
+  let changed = false;
+  const updated = views.map((view) => {
+    if (!view.surfaces.some((surface) => surface.groupId === groupId))
+      return view;
+    changed = true;
+    return {
+      ...view,
+      surfaces: view.surfaces.map((surface) =>
+        surface.groupId === groupId ? { ...surface, groupId: null } : surface,
+      ),
+    };
+  });
+  return changed ? updated : views;
+}
+
+/** Remove the group and clear its visual associations atomically. */
 export function removeFunctionalGroup(
   document: DiagramDocument,
   request: RemoveFunctionalGroupRequest,
@@ -535,6 +579,76 @@ export function removeFunctionalGroup(
     document: {
       ...document,
       groups: document.groups.filter((entry) => entry !== group),
+      views: removeGroupAssociations(document.views, group.id),
+    },
+  };
+}
+
+/** Request ID errors use $.groupId; association conflicts use the target surface path. */
+export function setSurfaceGroup(
+  document: DiagramDocument,
+  request: SetSurfaceGroupRequest,
+): SetSurfaceGroupResult {
+  const issues = validateDiagram(document);
+  if (issues.length) return { status: 'invalid-document', issues };
+  const viewIndex = document.views.findIndex(
+    (view) => view.id === request.viewId,
+  );
+  const view = document.views[viewIndex];
+  if (!view) return { status: 'missing-view', viewId: request.viewId };
+  const surfaceIndex = view.surfaces.findIndex(
+    (surface) => surface.id === request.surfaceId,
+  );
+  const surface = view.surfaces[surfaceIndex];
+  if (!surface)
+    return {
+      status: 'missing-surface',
+      viewId: request.viewId,
+      surfaceId: request.surfaceId,
+    };
+  if (request.groupId !== null) {
+    const idIssues: DiagramIssue[] = [];
+    if (!validateId(request.groupId, '$.groupId', idIssues))
+      return { status: 'invalid-group-id', issues: idIssues };
+    if (!document.groups.some((group) => group.id === request.groupId))
+      return { status: 'missing-group', groupId: request.groupId };
+  }
+  if (surface.groupId === request.groupId)
+    return { status: 'unchanged', document };
+  if (
+    request.groupId !== null &&
+    view.surfaces.some(
+      (entry) => entry !== surface && entry.groupId === request.groupId,
+    )
+  )
+    return {
+      status: 'duplicate-group-association',
+      viewId: request.viewId,
+      surfaceId: request.surfaceId,
+      groupId: request.groupId,
+      issues: [
+        {
+          code: 'DUPLICATE_GROUP_ASSOCIATION',
+          path: `$.views[${viewIndex}].surfaces[${surfaceIndex}].groupId`,
+        },
+      ],
+    };
+  return {
+    status: 'updated',
+    document: {
+      ...document,
+      views: document.views.map((entry) =>
+        entry === view
+          ? {
+              ...view,
+              surfaces: view.surfaces.map((entry) =>
+                entry === surface
+                  ? { ...surface, groupId: request.groupId }
+                  : entry,
+              ),
+            }
+          : entry,
+      ),
     },
   };
 }

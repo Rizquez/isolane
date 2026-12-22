@@ -284,6 +284,7 @@ export function prepareSurfaceEditPreview(
   if (sameRectangle(target.surface.rectangle, rectangle))
     return { ...invalid, valid: true };
   const entry: PreparedSurface = {
+    groupName: target.groupName,
     surface: { ...target.surface, rectangle },
     points: geometry.points,
     corners: geometry.corners,

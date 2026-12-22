@@ -7,6 +7,14 @@ import type {
 import type { Cell, LogicalRectangle } from '@/core/geometry/types';
 import { IsometricViewport } from '@/ui/components/IsometricViewport';
 import { ResourcePanel } from '@/ui/components/ResourcePanel';
+import { FunctionalGroupPanel } from '@/ui/components/FunctionalGroupPanel';
+import { SurfaceProperties } from '@/ui/components/SurfaceProperties';
+import {
+  applyGroupCreation,
+  applyGroupRename,
+  applyGroupRemoval,
+  applySurfaceGroup,
+} from './groupUpdates';
 import { isSameSelection } from '@/ui/components/IsometricViewport/selection';
 import { prepareInsertionPreview } from '@/ui/components/IsometricViewport/insertion';
 import { GRAPHIC_CATALOG, GRAPHIC_COLLECTIONS } from '@/ui/resources/catalog';
@@ -172,6 +180,8 @@ function App() {
     rootRef,
     viewport,
     preparation,
+    canManageGroups,
+    isGroupOperationAvailable,
     activeResourceId,
     canRemove,
     requestRemoval,
@@ -226,6 +236,10 @@ function App() {
         applyRemoval(current, request, expected, DEMO_ACTIVE_VIEW_ID),
       ),
   });
+  const selectedSurface = viewport.selectedSurface?.surface ?? null;
+  const activeView = state.document.views.find(
+    (view) => view.id === DEMO_ACTIVE_VIEW_ID,
+  );
   const issueText = formatOperationIssue(state.operationIssue);
   return (
     <main
@@ -238,15 +252,72 @@ function App() {
       onKeyDown={onKeyDown}
     >
       <aside className="app-resources" aria-label="Resources and actions">
-        <ResourcePanel
-          collections={GRAPHIC_COLLECTIONS}
-          resources={state.document.resources}
-          catalog={GRAPHIC_CATALOG}
-          activeResourceId={activeResourceId}
-          disabled={!creationAvailable || preparation.status !== 'ready'}
-          onPointerDown={onResourceDown}
-          onActivate={onResourceActivate}
-        />
+        <div className="app-sidebar-sections">
+          <ResourcePanel
+            collections={GRAPHIC_COLLECTIONS}
+            resources={state.document.resources}
+            catalog={GRAPHIC_CATALOG}
+            activeResourceId={activeResourceId}
+            disabled={!creationAvailable || preparation.status !== 'ready'}
+            onPointerDown={onResourceDown}
+            onActivate={onResourceActivate}
+          />
+          <FunctionalGroupPanel
+            groups={state.document.groups}
+            disabled={!canManageGroups}
+            creationAvailable={creationAvailable}
+            onCreate={(name) => {
+              if (
+                !isGroupOperationAvailable() ||
+                !creationAvailable ||
+                typeof globalThis.crypto?.randomUUID !== 'function'
+              )
+                return;
+              const request = { groupId: globalThis.crypto.randomUUID(), name };
+              const expected = state.document;
+              setState((current) =>
+                applyGroupCreation(current, request, expected),
+              );
+            }}
+            onRename={(groupId, name) => {
+              if (!isGroupOperationAvailable()) return;
+              const expected = state.document;
+              setState((current) =>
+                applyGroupRename(current, { groupId, name }, expected),
+              );
+            }}
+            onRemove={(groupId) => {
+              if (!isGroupOperationAvailable()) return;
+              const expected = state.document;
+              setState((current) =>
+                applyGroupRemoval(current, { groupId }, expected),
+              );
+            }}
+          />
+          <SurfaceProperties
+            surface={selectedSurface}
+            surfaces={activeView ? activeView.surfaces : []}
+            groups={state.document.groups}
+            disabled={!canManageGroups}
+            onGroupChange={(groupId) => {
+              if (!isGroupOperationAvailable() || !selectedSurface) return;
+              const expected = state.document;
+              const request = {
+                viewId: DEMO_ACTIVE_VIEW_ID,
+                surfaceId: selectedSurface.id,
+                groupId,
+              };
+              setState((current) =>
+                applySurfaceGroup(
+                  current,
+                  request,
+                  expected,
+                  DEMO_ACTIVE_VIEW_ID,
+                ),
+              );
+            }}
+          />
+        </div>
         {!creationAvailable && (
           <p className="app-operation-issue" role="status">
             Cannot create surfaces or add resources: crypto.randomUUID is
