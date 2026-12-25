@@ -7,7 +7,7 @@
 - Received file: `isopacks-main.zip`.
 - Commit stated in the ZIP comment: `ab717516031a384d478f456e2a95fd276aa56353`.
 - Intended local path: `public/assets/isoflow/icons/`.
-- License: `LICENSE.txt` (original, unmodified).
+- License: `LICENSE` (original license; current filename reported by the project owner).
 
 The original inventory below was prepared from the ZIP file received. The new local verification is recorded separately below. The consistency with the remote repository has not been independently verified. The three SVG files from IL-005 and the license match the historical values based on SHA-256.
 
@@ -52,7 +52,7 @@ The original inventory below was prepared from the ZIP file received. The new lo
 | `icons/truck.svg`           | `0 0 240.81 260.55`       | `06ba41afd41ff21a65408ac1a5f84dd944b15253ef18229a8655797be1b5debd` |
 | `icons/user.svg`            | `0 0 676.88898 638.62799` | `6d8a6bd2df2b11327533b4434d668d90afa77c5de4abd78cc66c580ad84d984d` |
 | `icons/vm.svg`              | `0 0 91.6 84.4`           | `8a7eb1f5c752e898105499742806c0efdadaa785f5e3475f2010aec6681023bb` |
-| `LICENSE.txt`               | —                         | `166273e6d327b804edd6297825083f1577a820c3fd2013cbede52e75abe3b4c5` |
+| `LICENSE`                   | —                         | `166273e6d327b804edd6297825083f1577a820c3fd2013cbede52e75abe3b4c5` |
 
 ## License and initial inspection (historical)
 
@@ -78,7 +78,7 @@ These values do not guarantee a maximum cell footprint. The perspective of the d
 
 ## Local verification and extended catalog calibration
 
-All 37 local SVGs and LICENSE.txt match the SHA-256 values in the original inventory. Renaming LICENSE to LICENSE.txt preserved its bytes. This local comparison does not independently authenticate the declared remote commit. No external requests were made and no Isopacks or Isoflow code was executed.
+At the time of the historical local verification, all 37 local SVGs and LICENSE.txt matched the SHA-256 values in the original inventory. Renaming LICENSE to LICENSE.txt preserved its bytes. On 2026-12-26, the project owner reported restoring the filename to LICENSE. The recorded SHA-256 remains unchanged; the current local bytes must be checked by the existing catalog integrity test. This local comparison does not independently authenticate the declared remote commit. No external requests were made and no Isopacks or Isoflow code was executed.
 
 XML inspection with external entity resolution and DTDs disabled found no DOCTYPE declarations, entities, scripts, event attributes, foreignObject, HTML, embedded images, animations, external references or CSS imports. Internal clipping in plane/truck-2 and internal CSS in block remain local references. This inspection does not guarantee the absence of vulnerabilities.
 

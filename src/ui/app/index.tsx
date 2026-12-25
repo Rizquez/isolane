@@ -20,7 +20,7 @@ import {
 import { isSameSelection } from '@/ui/components/IsometricViewport/selection';
 import { prepareInsertionPreview } from '@/ui/components/IsometricViewport/insertion';
 import { GRAPHIC_CATALOG, GRAPHIC_COLLECTIONS } from '@/ui/resources/catalog';
-import { DEMO_ACTIVE_VIEW_ID, DEMO_DOCUMENT } from './demo';
+import { INITIAL_ACTIVE_VIEW_ID, INITIAL_DOCUMENT } from './initialDocument';
 import { useEditorInteraction } from './hooks/useEditorInteraction';
 import {
   applyCreation,
@@ -84,7 +84,7 @@ function submitSurfaceCreation(
     !isSurfaceCreationContextCurrent(
       state,
       context,
-      DEMO_ACTIVE_VIEW_ID,
+      INITIAL_ACTIVE_VIEW_ID,
       GRAPHIC_CATALOG,
       preparation,
     )
@@ -114,7 +114,7 @@ function submitSurfaceCreation(
       current,
       request,
       context,
-      DEMO_ACTIVE_VIEW_ID,
+      INITIAL_ACTIVE_VIEW_ID,
       GRAPHIC_CATALOG,
       preparation,
     ),
@@ -123,7 +123,7 @@ function submitSurfaceCreation(
 
 function App() {
   const [state, setState] = useState<AppState>({
-    document: DEMO_DOCUMENT,
+    document: INITIAL_DOCUMENT,
     selection: null,
     tool: null,
     operationIssue: null,
@@ -140,7 +140,7 @@ function App() {
       !isCreationContextCurrent(
         state,
         context,
-        DEMO_ACTIVE_VIEW_ID,
+        INITIAL_ACTIVE_VIEW_ID,
         GRAPHIC_CATALOG,
         preparation,
       )
@@ -172,7 +172,7 @@ function App() {
         current,
         request,
         context,
-        DEMO_ACTIVE_VIEW_ID,
+        INITIAL_ACTIVE_VIEW_ID,
         GRAPHIC_CATALOG,
         preparation,
       ),
@@ -196,7 +196,7 @@ function App() {
     onResourceActivate,
   } = useEditorInteraction({
     state,
-    activeViewId: DEMO_ACTIVE_VIEW_ID,
+    activeViewId: INITIAL_ACTIVE_VIEW_ID,
     graphicCatalog: GRAPHIC_CATALOG,
     creationAvailable,
     onSelectionChange: (selection) =>
@@ -210,7 +210,7 @@ function App() {
     onContextChange: () => setState(clearToolState),
     onMove: (request, expected) =>
       setState((current) =>
-        applyMovement(current, request, expected, DEMO_ACTIVE_VIEW_ID),
+        applyMovement(current, request, expected, INITIAL_ACTIVE_VIEW_ID),
       ),
     onCreate,
     onCreateSurface: (rectangle, context, preparation) =>
@@ -228,20 +228,20 @@ function App() {
           current,
           request,
           context,
-          DEMO_ACTIVE_VIEW_ID,
+          INITIAL_ACTIVE_VIEW_ID,
           GRAPHIC_CATALOG,
           preparation,
         ),
       ),
     onRemove: (request, expected) =>
       setState((current) =>
-        applyRemoval(current, request, expected, DEMO_ACTIVE_VIEW_ID),
+        applyRemoval(current, request, expected, INITIAL_ACTIVE_VIEW_ID),
       ),
   });
   const selectedSurface = viewport.selectedSurface?.surface ?? null;
   const selectedPlacement = viewport.selectedPlacement;
   const activeView = state.document.views.find(
-    (view) => view.id === DEMO_ACTIVE_VIEW_ID,
+    (view) => view.id === INITIAL_ACTIVE_VIEW_ID,
   );
   const issueText = formatOperationIssue(state.operationIssue);
   return (
@@ -306,7 +306,7 @@ function App() {
                 if (!isGroupOperationAvailable()) return;
                 const expected = state.document;
                 const context = {
-                  viewId: DEMO_ACTIVE_VIEW_ID,
+                  viewId: INITIAL_ACTIVE_VIEW_ID,
                   placementId: selectedPlacement.placement.id,
                 };
                 const request = {
@@ -319,7 +319,7 @@ function App() {
                     request,
                     expected,
                     context,
-                    DEMO_ACTIVE_VIEW_ID,
+                    INITIAL_ACTIVE_VIEW_ID,
                   ),
                 );
               }}
@@ -334,7 +334,7 @@ function App() {
                 if (!isGroupOperationAvailable() || !selectedSurface) return;
                 const expected = state.document;
                 const request = {
-                  viewId: DEMO_ACTIVE_VIEW_ID,
+                  viewId: INITIAL_ACTIVE_VIEW_ID,
                   surfaceId: selectedSurface.id,
                   groupId,
                 };
@@ -343,7 +343,7 @@ function App() {
                     current,
                     request,
                     expected,
-                    DEMO_ACTIVE_VIEW_ID,
+                    INITIAL_ACTIVE_VIEW_ID,
                   ),
                 );
               }}
