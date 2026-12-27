@@ -13,6 +13,8 @@ import {
   FIXED_SUPPORT_ICON_LOGICAL_MARGIN,
   FIXED_SUPPORT_LOGICAL_SIZE,
   FIXED_SUPPORT_PROJECTED_HEIGHT,
+  ISOMETRIC_RESOURCE_MAX_VISUAL_HEIGHT,
+  ISOMETRIC_RESOURCE_MAX_VISUAL_WIDTH,
   ISOMETRIC_RESOURCE_TARGET_BASE_WIDTH,
 } from './constants.ts';
 import type {
@@ -82,6 +84,26 @@ function serializeFixedSupportLayout(
   return { ...faces, iconTransform: `matrix(${a} ${b} ${c} ${d} ${x} ${y})` };
 }
 
+function getIsometricResourceLayoutAtScale(
+  graphic: IsometricResourceGraphic,
+  cellCenter: ProjectedPoint,
+  scale: number,
+): IsometricResourceLayout {
+  return {
+    scale,
+    x: cellCenter.x - graphic.approximateAnchor.x * scale,
+    y: cellCenter.y - graphic.approximateAnchor.y * scale,
+    width: graphic.originalWidth * scale,
+    height: graphic.originalHeight * scale,
+  };
+}
+
+function isFiniteIsometricLayout(layout: IsometricResourceLayout): boolean {
+  return [layout.scale, layout.x, layout.y, layout.width, layout.height].every(
+    Number.isFinite,
+  );
+}
+
 export function getFixedSupportLayout(cell: Cell): FixedSupportLayout {
   return serializeFixedSupportLayout(getFixedSupportGeometry(cell));
 }
@@ -95,16 +117,34 @@ export function getIsometricResourceLayout(
     x: cell.x + 0.5,
     y: cell.y + 0.5,
   });
-  const scale =
+
+  const baseScale =
     ISOMETRIC_RESOURCE_TARGET_BASE_WIDTH / graphic.approximateBaseWidth;
 
-  return {
-    scale,
-    x: cellCenter.x - graphic.approximateAnchor.x * scale,
-    y: cellCenter.y - graphic.approximateAnchor.y * scale,
-    width: graphic.originalWidth * scale,
-    height: graphic.originalHeight * scale,
-  };
+  const baseLayout = getIsometricResourceLayoutAtScale(
+    graphic,
+    cellCenter,
+    baseScale,
+  );
+
+  // Keep the existing diagnostic for metadata that overflows at the base scale
+  if (!isFiniteIsometricLayout(baseLayout)) return baseLayout;
+
+  const { width, height } = graphic.approximateHitBounds;
+
+  // Leave invalid bounds to the existing interaction-bounds validation
+  if (![width, height].every((value) => Number.isFinite(value) && value > 0))
+    return baseLayout;
+
+  const scale = Math.min(
+    baseScale,
+    ISOMETRIC_RESOURCE_MAX_VISUAL_WIDTH / width,
+    ISOMETRIC_RESOURCE_MAX_VISUAL_HEIGHT / height,
+  );
+
+  return scale === baseScale
+    ? baseLayout
+    : getIsometricResourceLayoutAtScale(graphic, cellCenter, scale);
 }
 
 export function compareCellDepth(a: Cell, b: Cell): number {
@@ -131,11 +171,7 @@ export function prepareGraphicAtCell(
 ): GraphicAtCellResult {
   if (graphic.kind === 'isometric') {
     const layout = getIsometricResourceLayout(graphic, cell);
-    if (
-      ![layout.scale, layout.x, layout.y, layout.width, layout.height].every(
-        Number.isFinite,
-      )
-    )
+    if (!isFiniteIsometricLayout(layout))
       return {
         status: 'invalid-graphics',
         code: 'NON_FINITE_LAYOUT',
