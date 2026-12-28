@@ -251,7 +251,7 @@ const icons = [
 
 export const GCP_COLLECTION: GraphicCollection = {
   id: 'gcp',
-  name: 'Google Cloud',
+  name: 'GCP',
   resources: icons.map(([fileStem, name, originalWidth, originalHeight]) => ({
     id: `gcp:${fileStem}`,
     name,
