@@ -36,6 +36,8 @@ export function screenToProjected(
   };
 }
 
+// It currently has no consumers in production, but it is part of Camera's coordinate
+// conversion operations and has actual consumers in testing
 export function logicalToScreen(
   point: LogicalPoint,
   camera: Camera,

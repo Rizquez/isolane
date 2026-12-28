@@ -320,19 +320,14 @@ export function IsometricViewport({
               ),
             )}
           </g>
-          <g className="viewport-surface-names" pointerEvents="none">
+          <g pointerEvents="none">
             {surfaces.map((entry) => renderSurfaceName(entry, camera, size))}
           </g>
-          <g
-            className="viewport-surface-handles"
-            pointerEvents="none"
-            aria-hidden="true"
-          >
+          <g pointerEvents="none" aria-hidden="true">
             {surfaceHandles.map((handle) => (
               <rect
                 key={handle.corner}
                 className="viewport-surface-handle"
-                data-corner={handle.corner}
                 x={handle.point.x - SURFACE_HANDLE_SIZE / 2}
                 y={handle.point.y - SURFACE_HANDLE_SIZE / 2}
                 width={SURFACE_HANDLE_SIZE}

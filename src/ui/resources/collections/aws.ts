@@ -1,8 +1,9 @@
 import { AWS_ICON_BASE_URL } from '../constants';
 import type { GraphicCollection } from '../types';
 
-// Source: Isopacks, collections/aws/icons. Dimensions are original SVG metadata.
-// Entries are [file stem, display name, original width, original height].
+// Source: Isopacks, collections/aws/icons
+// Dimensions are original SVG metadata
+// Entries are [file stem, display name, original width, original height]
 const icons = [
   ['_aws_', 'AWS', 24, 24],
   ['aws-activate', 'Activate', 40, 40],
@@ -17,9 +18,19 @@ const icons = [
   ['aws-appflow', 'AppFlow', 40, 40],
   ['aws-application-auto-scaling', 'Application Auto Scaling', 40, 40],
   ['aws-application-cost-profiler', 'Application Cost Profiler', 40, 40],
-  ['aws-application-discovery-service', 'Application Discovery Service', 40, 40],
+  [
+    'aws-application-discovery-service',
+    'Application Discovery Service',
+    40,
+    40,
+  ],
   ['aws-application-integration', 'Application Integration', 48, 48],
-  ['aws-application-migration-service', 'Application Migration Service', 40, 40],
+  [
+    'aws-application-migration-service',
+    'Application Migration Service',
+    40,
+    40,
+  ],
   ['aws-appstream', 'AppStream', 40, 40],
   ['aws-appsync', 'AppSync', 40, 40],
   ['aws-artifact', 'Artifact', 40, 40],
@@ -50,7 +61,12 @@ const icons = [
   ['aws-cloud-map', 'Cloud Map', 40, 40],
   ['aws-cloud-wan', 'Cloud Wan', 40, 40],
   ['aws-cloud9', 'Cloud9', 40, 40],
-  ['aws-cloudendure-disaster-recovery', 'Cloudendure Disaster Recovery', 40, 40],
+  [
+    'aws-cloudendure-disaster-recovery',
+    'Cloudendure Disaster Recovery',
+    40,
+    40,
+  ],
   ['aws-cloudformation', 'CloudFormation', 40, 40],
   ['aws-cloudfront', 'CloudFront', 40, 40],
   ['aws-cloudhsm', 'Cloudhsm', 40, 40],
@@ -121,7 +137,12 @@ const icons = [
   ['aws-elastic-load-balancing', 'Elastic Load Balancing', 40, 40],
   ['aws-elastic-transcoder', 'Elastic Transcoder', 40, 40],
   ['aws-elasticache', 'ElastiCache', 40, 40],
-  ['aws-elemental-appliances-&-software', 'Elemental Appliances & Software', 40, 40],
+  [
+    'aws-elemental-appliances-&-software',
+    'Elemental Appliances & Software',
+    40,
+    40,
+  ],
   ['aws-elemental-conductor', 'Elemental Conductor', 40, 40],
   ['aws-elemental-delta', 'Elemental Delta', 40, 40],
   ['aws-elemental-link', 'Elemental Link', 40, 40],
@@ -164,7 +185,12 @@ const icons = [
   ['aws-healthlake', 'Healthlake', 40, 40],
   ['aws-honeycode', 'Honeycode', 40, 40],
   ['aws-iam-identity-center', 'IAM Identity Center', 40, 40],
-  ['aws-identity-and-access-management', 'Identity And Access Management', 40, 40],
+  [
+    'aws-identity-and-access-management',
+    'Identity And Access Management',
+    40,
+    40,
+  ],
   ['aws-inspector', 'Inspector', 40, 40],
   ['aws-interactive-video-service', 'Interactive Video Service', 40, 40],
   ['aws-internet-of-things', 'Internet Of Things', 48, 48],
@@ -208,10 +234,25 @@ const icons = [
   ['aws-mainframe-modernization', 'Mainframe Modernization', 40, 40],
   ['aws-managed-blockchain', 'Managed Blockchain', 40, 40],
   ['aws-managed-grafana', 'Managed Grafana', 40, 40],
-  ['aws-managed-service-for-prometheus', 'Managed Service For Prometheus', 40, 40],
+  [
+    'aws-managed-service-for-prometheus',
+    'Managed Service For Prometheus',
+    40,
+    40,
+  ],
   ['aws-managed-services', 'Managed Services', 40, 40],
-  ['aws-managed-streaming-for-apache-kafka', 'Managed Streaming For Apache Kafka', 40, 40],
-  ['aws-managed-workflows-for-apache-airflow', 'Managed Workflows For Apache Airflow', 40, 40],
+  [
+    'aws-managed-streaming-for-apache-kafka',
+    'Managed Streaming For Apache Kafka',
+    40,
+    40,
+  ],
+  [
+    'aws-managed-workflows-for-apache-airflow',
+    'Managed Workflows For Apache Airflow',
+    40,
+    40,
+  ],
   ['aws-management-console', 'Management Console', 40, 40],
   ['aws-management-governance', 'Management Governance', 48, 48],
   ['aws-marketplace', 'Marketplace', 40, 40],
@@ -273,7 +314,12 @@ const icons = [
   ['aws-security-hub', 'Security Hub', 40, 40],
   ['aws-security-identity-compliance', 'Security Identity Compliance', 48, 48],
   ['aws-server-migration-service', 'Server Migration Service', 40, 40],
-  ['aws-serverless-application-repository', 'Serverless Application Repository', 40, 40],
+  [
+    'aws-serverless-application-repository',
+    'Serverless Application Repository',
+    40,
+    40,
+  ],
   ['aws-serverless', 'Serverless', 48, 48],
   ['aws-service-catalog', 'Service Catalog', 40, 40],
   ['aws-shield', 'Shield', 40, 40],
@@ -281,7 +327,12 @@ const icons = [
   ['aws-simple-email-service', 'Simple Email Service', 40, 40],
   ['aws-simple-notification-service', 'Simple Notification Service', 40, 40],
   ['aws-simple-queue-service', 'Simple Queue Service', 40, 40],
-  ['aws-simple-storage-service-glacier', 'Simple Storage Service Glacier', 40, 40],
+  [
+    'aws-simple-storage-service-glacier',
+    'Simple Storage Service Glacier',
+    40,
+    40,
+  ],
   ['aws-simple-storage-service', 'Simple Storage Service', 40, 40],
   ['aws-site-to-site-vpn', 'Site To Site VPN', 40, 40],
   ['aws-snowball-edge', 'Snowball Edge', 40, 40],
@@ -293,7 +344,12 @@ const icons = [
   ['aws-storage', 'Storage', 48, 48],
   ['aws-sumerian', 'Sumerian', 40, 40],
   ['aws-support', 'Support', 40, 40],
-  ['aws-systems-manager-incident-manager', 'Systems Manager Incident Manager', 40, 40],
+  [
+    'aws-systems-manager-incident-manager',
+    'Systems Manager Incident Manager',
+    40,
+    40,
+  ],
   ['aws-systems-manager', 'Systems Manager', 40, 40],
   ['aws-tensorflow-on-aws', 'Tensorflow On AWS', 40, 40],
   ['aws-textract', 'Textract', 40, 40],

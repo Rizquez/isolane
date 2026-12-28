@@ -104,10 +104,6 @@ function isFiniteIsometricLayout(layout: IsometricResourceLayout): boolean {
   );
 }
 
-export function getFixedSupportLayout(cell: Cell): FixedSupportLayout {
-  return serializeFixedSupportLayout(getFixedSupportGeometry(cell));
-}
-
 export function getIsometricResourceLayout(
   graphic: IsometricResourceGraphic,
   cell: Cell,

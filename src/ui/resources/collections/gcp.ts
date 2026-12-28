@@ -1,8 +1,9 @@
 import { GCP_ICON_BASE_URL } from '../constants';
 import type { GraphicCollection } from '../types';
 
-// Source: Isopacks, collections/gcp/icons. Dimensions are original SVG metadata.
-// Entries are [file stem, display name, original width, original height].
+// Source: Isopacks, collections/gcp/icons
+// Dimensions are original SVG metadata
+// Entries are [file stem, display name, original width, original height]
 const icons = [
   ['_gcp_', 'Google Cloud', 32.8, 26.4],
   ['gcp-access-context-manager', 'Access Context Manager', 24, 24],
@@ -40,7 +41,12 @@ const icons = [
   ['gcp-billing', 'Billing', 24, 24],
   ['gcp-binary-authorization', 'Binary Authorization', 24, 24],
   ['gcp-catalog', 'Catalog', 24, 24],
-  ['gcp-certificate-authority-service', 'Certificate Authority Service', 24, 24],
+  [
+    'gcp-certificate-authority-service',
+    'Certificate Authority Service',
+    24,
+    24,
+  ],
   ['gcp-certificate-manager', 'Certificate Manager', 24, 24],
   ['gcp-cloud-api-gateway', 'Cloud API Gateway', 24, 24],
   ['gcp-cloud-apis', 'Cloud Apis', 24, 24],
@@ -79,7 +85,12 @@ const icons = [
   ['gcp-cloud-natural-language-api', 'Cloud Natural Language API', 24, 24],
   ['gcp-cloud-network', 'Cloud Network', 24, 24],
   ['gcp-cloud-ops', 'Cloud Ops', 24, 24],
-  ['gcp-cloud-optimization-ai---fleet-routing-api', 'Cloud Optimization AI   Fleet Routing API', 24, 24],
+  [
+    'gcp-cloud-optimization-ai---fleet-routing-api',
+    'Cloud Optimization AI   Fleet Routing API',
+    24,
+    24,
+  ],
   ['gcp-cloud-optimization-ai', 'Cloud Optimization AI', 24, 24],
   ['gcp-cloud-router', 'Cloud Router', 24, 24],
   ['gcp-cloud-routes', 'Cloud Routes', 24, 24],
@@ -132,7 +143,12 @@ const icons = [
   ['gcp-error-reporting', 'Error Reporting', 24, 24],
   ['gcp-eventarc', 'Eventarc', 24, 24],
   ['gcp-filestore', 'Filestore', 24, 24],
-  ['gcp-financial-services-marketplace', 'Financial Services Marketplace', 24, 24],
+  [
+    'gcp-financial-services-marketplace',
+    'Financial Services Marketplace',
+    24,
+    24,
+  ],
   ['gcp-firestore', 'Firestore', 24, 24],
   ['gcp-fleet-engine', 'Fleet Engine', 24, 24],
   ['gcp-free-trial', 'Free Trial', 24, 24],
@@ -145,7 +161,12 @@ const icons = [
   ['gcp-google-maps-platform', 'Google Maps Platform', 24, 24],
   ['gcp-healthcare-nlp-api', 'Healthcare Nlp API', 24, 24],
   ['gcp-home', 'Home', 24, 24],
-  ['gcp-identity-and-access-management', 'Identity And Access Management', 24, 24],
+  [
+    'gcp-identity-and-access-management',
+    'Identity And Access Management',
+    24,
+    24,
+  ],
   ['gcp-identity-aware-proxy', 'Identity Aware Proxy', 24, 24],
   ['gcp-identity-platform', 'Identity Platform', 24, 24],
   ['gcp-iot-core', 'IoT Core', 24, 24],
@@ -156,7 +177,12 @@ const icons = [
   ['gcp-launcher', 'Launcher', 24, 24],
   ['gcp-local-ssd', 'Local Ssd', 24, 24],
   ['gcp-looker', 'Looker', 24, 24],
-  ['gcp-managed-service-for-microsoft-active-directory', 'Managed Service For Microsoft Active Directory', 24, 24],
+  [
+    'gcp-managed-service-for-microsoft-active-directory',
+    'Managed Service For Microsoft Active Directory',
+    24,
+    24,
+  ],
   ['gcp-media-translation-api', 'Media Translation API', 24, 24],
   ['gcp-memorystore', 'Memorystore', 24, 24],
   ['gcp-migrate-for-anthos', 'Migrate For Anthos', 24, 24],

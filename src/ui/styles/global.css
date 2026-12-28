@@ -1,5 +1,13 @@
+@font-face {
+  font-family: 'DM Sans';
+  src: url('/fonts/dm-sans/dm-sans.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 100 1000;
+  font-display: swap;
+}
+
 :root {
-  --font-family-base: system-ui, sans-serif;
+  --font-family-base: 'DM Sans', system-ui, sans-serif;
 
   --color-background: #0d1f2d;
 
