@@ -61,7 +61,9 @@ function validateGroupName(
   path: string,
   issues: DiagramIssue[],
 ): void {
-  if (isBlank(name)) issues.push({ code: 'INVALID_NAME', path });
+  if (isBlank(name)) {
+    issues.push({ code: 'INVALID_NAME', path });
+  }
 }
 
 function validateReference(
@@ -101,8 +103,9 @@ function validateSurface(
 function validateCell(cell: Cell, path: string): DiagramIssue[] {
   const issues: DiagramIssue[] = [];
   for (const axis of ['x', 'y'] as const) {
-    if (!Number.isSafeInteger(cell[axis]))
+    if (!Number.isSafeInteger(cell[axis])) {
       issues.push({ code: 'INVALID_CELL', path: `${path}.${axis}` });
+    }
   }
   return issues;
 }
@@ -122,12 +125,17 @@ function validateCreationRequest(
       path: '$.placementId',
     },
   ];
-  for (const { id, path } of identities) validateId(id, path, issues);
+  for (const { id, path } of identities) {
+    validateId(id, path, issues);
+  }
+
   if (
     !isBlank(request.elementId) &&
     document.elements.some((entry) => entry.id === request.elementId)
-  )
+  ) {
     issues.push({ code: 'DUPLICATE_ID', path: '$.elementId' });
+  }
+
   if (
     !isBlank(request.placementId) &&
     document.views.some((entry) =>
@@ -135,8 +143,10 @@ function validateCreationRequest(
         (placement) => placement.id === request.placementId,
       ),
     )
-  )
+  ) {
     issues.push({ code: 'DUPLICATE_ID', path: '$.placementId' });
+  }
+
   issues.push(...validateCell(request.cell, '$.cell'));
   return issues;
 }
@@ -148,14 +158,21 @@ function validateSurfaceAssociations(
 ): void {
   document.views.forEach((view, viewIndex) => {
     const associatedIds = new Set<string>();
+
     view.surfaces.forEach((surface, index) => {
       if (surface.groupId === null) return;
+
       const path = `$.views[${viewIndex}].surfaces[${index}].groupId`;
       const issueCount = issues.length;
+
       validateReference(surface.groupId, path, groupIds, issues);
+
       if (issues.length !== issueCount) return;
-      if (associatedIds.has(surface.groupId))
+
+      if (associatedIds.has(surface.groupId)) {
         issues.push({ code: 'DUPLICATE_GROUP_ASSOCIATION', path });
+      }
+
       associatedIds.add(surface.groupId);
     });
   });
@@ -172,9 +189,11 @@ export function validateDiagram(
   const surfaceIds = new Set<string>();
 
   validateId(document.id, '$.id', issues);
+
   document.resources.forEach((resource, index) => {
     validateId(resource.id, `$.resources[${index}].id`, issues, resourceIds);
   });
+
   document.elements.forEach((element, index) => {
     const path = `$.elements[${index}]`;
     validateId(element.id, `${path}.id`, issues, elementIds);
@@ -185,6 +204,7 @@ export function validateDiagram(
       issues,
     );
   });
+
   document.views.forEach((view, viewIndex) => {
     const viewPath = `$.views[${viewIndex}]`;
     validateId(view.id, `${viewPath}.id`, issues, viewIds);
@@ -214,58 +234,73 @@ export function validateDiagram(
 
   validateSurfaceAssociations(document, groupIds, issues);
   document.elements.forEach((element, index) => {
-    if (element.groupId !== null)
+    if (element.groupId !== null) {
       validateReference(
         element.groupId,
         `$.elements[${index}].groupId`,
         groupIds,
         issues,
       );
+    }
   });
   return issues;
 }
 
-/**
- * Destination diagnostics use the requested placement's document path,
- * $.views[viewIndex].placements[placementIndex].cell.x (or .y). Input
- * document diagnostics retain validateDiagram's original paths.
- */
+// Destination diagnostics use the requested placement's document path,
+// $.views[viewIndex].placements[placementIndex].cell.x (or .y)
+// Input document diagnostics retain validateDiagram's original paths
 export function movePlacement(
   document: DiagramDocument,
   request: MovePlacementRequest,
 ): MovePlacementResult {
   const issues = validateDiagram(document);
-  if (issues.length > 0) return { status: 'invalid-document', issues };
+  if (issues.length > 0) {
+    return { status: 'invalid-document', issues };
+  }
+
   const viewIndex = document.views.findIndex(
     (view) => view.id === request.viewId,
   );
+
   const view = document.views[viewIndex];
-  if (!view) return { status: 'missing-view', viewId: request.viewId };
+  if (!view) {
+    return { status: 'missing-view', viewId: request.viewId };
+  }
+
   const placementIndex = view.placements.findIndex(
     (placement) => placement.id === request.placementId,
   );
+
   const placement = view.placements[placementIndex];
-  if (!placement)
+  if (!placement) {
     return {
       status: 'missing-placement',
       viewId: request.viewId,
       placementId: request.placementId,
     };
+  }
+
   const cellIssues = validateCell(
     request.cell,
     `$.views[${viewIndex}].placements[${placementIndex}].cell`,
   );
-  if (cellIssues.length > 0)
+
+  if (cellIssues.length > 0) {
     return { status: 'invalid-cell', issues: cellIssues };
+  }
+
   if (
     placement.cell.x === request.cell.x &&
     placement.cell.y === request.cell.y
-  )
+  ) {
     return { status: 'unchanged', document };
+  }
+
   const element = document.elements.find(
     (entry) => entry.id === placement.elementId,
   );
-  if (!element)
+
+  if (!element) {
     return {
       status: 'invalid-document',
       issues: [
@@ -275,6 +310,8 @@ export function movePlacement(
         },
       ],
     };
+  }
+
   const groupId = resolveMoveGroup(view, element, placement.cell, request.cell);
   const elements = updateElementGroup(document.elements, element, groupId);
   const placements = view.placements.map((entry, index) =>
@@ -282,6 +319,7 @@ export function movePlacement(
       ? { ...placement, cell: { x: request.cell.x, y: request.cell.y } }
       : entry,
   );
+
   return {
     status: 'moved',
     document: {
@@ -294,37 +332,47 @@ export function movePlacement(
   };
 }
 
-/**
- * invalid-request paths are rooted in the request, not the document.
- * Document diagnostics retain validateDiagram's original paths.
- */
+// invalid-request paths are rooted in the request, not the document
+// Document diagnostics retain validateDiagram's original paths
 export function createElementPlacement(
   document: DiagramDocument,
   request: CreateElementPlacementRequest,
 ): CreateElementPlacementResult {
   const documentIssues = validateDiagram(document);
-  if (documentIssues.length)
+  if (documentIssues.length) {
     return { status: 'invalid-document', issues: documentIssues };
+  }
+
   const view = document.views.find((entry) => entry.id === request.viewId);
-  if (!view) return { status: 'missing-view', viewId: request.viewId };
+  if (!view) {
+    return { status: 'missing-view', viewId: request.viewId };
+  }
+
   const resource = document.resources.find(
     (entry) => entry.id === request.resourceId,
   );
-  if (!resource)
+  if (!resource) {
     return { status: 'missing-resource', resourceId: request.resourceId };
+  }
+
   const issues = validateCreationRequest(document, request);
-  if (issues.length) return { status: 'invalid-request', issues };
+  if (issues.length) {
+    return { status: 'invalid-request', issues };
+  }
+
   const element = {
     id: request.elementId,
     name: resource.name,
     resourceId: resource.id,
     groupId: resolveCellGroup(view, request.cell),
   };
+
   const placement = {
     id: request.placementId,
     elementId: element.id,
     cell: { x: request.cell.x, y: request.cell.y },
   };
+
   return {
     status: 'created',
     document: {
@@ -344,18 +392,26 @@ export function removePlacement(
   request: RemovePlacementRequest,
 ): RemovePlacementResult {
   const issues = validateDiagram(document);
-  if (issues.length) return { status: 'invalid-document', issues };
+  if (issues.length) {
+    return { status: 'invalid-document', issues };
+  }
+
   const view = document.views.find((entry) => entry.id === request.viewId);
-  if (!view) return { status: 'missing-view', viewId: request.viewId };
+  if (!view) {
+    return { status: 'missing-view', viewId: request.viewId };
+  }
+
   const placement = view.placements.find(
     (entry) => entry.id === request.placementId,
   );
-  if (!placement)
+  if (!placement) {
     return {
       status: 'missing-placement',
       viewId: request.viewId,
       placementId: request.placementId,
     };
+  }
+
   return {
     status: 'removed',
     document: {
@@ -372,21 +428,27 @@ export function removePlacement(
   };
 }
 
-/**
- * Precedence: document, view, request identity, global surface uniqueness,
- * rectangle. Request diagnostics use $.surfaceId and $.rectangle.
- */
+// Precedence: document, view, request identity, global surface uniqueness, rectangle
+// Request diagnostics use $.surfaceId and $.rectangle
 export function createSurface(
   document: DiagramDocument,
   request: CreateSurfaceRequest,
 ): CreateSurfaceResult {
   const issues = validateDiagram(document);
-  if (issues.length) return { status: 'invalid-document', issues };
+  if (issues.length) {
+    return { status: 'invalid-document', issues };
+  }
+
   const view = document.views.find((entry) => entry.id === request.viewId);
-  if (!view) return { status: 'missing-view', viewId: request.viewId };
+  if (!view) {
+    return { status: 'missing-view', viewId: request.viewId };
+  }
+
   const requestIssues: DiagramIssue[] = [];
-  if (!validateId(request.surfaceId, '$.surfaceId', requestIssues))
+  if (!validateId(request.surfaceId, '$.surfaceId', requestIssues)) {
     return { status: 'invalid-id', issues: requestIssues };
+  }
+
   if (
     document.views.some((entry) =>
       entry.surfaces.some((surface) => surface.id === request.surfaceId),
@@ -397,19 +459,28 @@ export function createSurface(
       issues: [{ code: 'DUPLICATE_ID', path: '$.surfaceId' }],
     };
   }
+
   validateRectangle(request, '$.rectangle', requestIssues);
-  if (requestIssues.length)
+
+  if (requestIssues.length) {
     return { status: 'invalid-rectangle', issues: requestIssues };
+  }
+
   const { position, width, depth } = request.rectangle;
   const surface: VisualSurface = {
     id: request.surfaceId,
     groupId: null,
     rectangle: {
-      position: { space: 'logical', x: position.x, y: position.y },
+      position: {
+        space: 'logical',
+        x: position.x,
+        y: position.y,
+      },
       width,
       depth,
     },
   };
+
   return {
     status: 'created',
     document: {
@@ -423,22 +494,30 @@ export function createSurface(
   };
 }
 
-/** Precedence: document, view, surface lookup; never remove a model entity. */
+// Precedence: document, view, surface lookup; never remove a model entity
 export function removeSurface(
   document: DiagramDocument,
   request: RemoveSurfaceRequest,
 ): RemoveSurfaceResult {
   const issues = validateDiagram(document);
-  if (issues.length) return { status: 'invalid-document', issues };
+  if (issues.length) {
+    return { status: 'invalid-document', issues };
+  }
+
   const view = document.views.find((entry) => entry.id === request.viewId);
-  if (!view) return { status: 'missing-view', viewId: request.viewId };
+  if (!view) {
+    return { status: 'missing-view', viewId: request.viewId };
+  }
+
   const surface = view.surfaces.find((entry) => entry.id === request.surfaceId);
-  if (!surface)
+  if (!surface) {
     return {
       status: 'missing-surface',
       viewId: request.viewId,
       surfaceId: request.surfaceId,
     };
+  }
+
   return {
     status: 'removed',
     document: {
@@ -455,36 +534,46 @@ export function removeSurface(
   };
 }
 
-/** Precedence: document, view, surface, rectangle, unchanged geometry. */
+// Precedence: document, view, surface, rectangle, unchanged geometry
 export function updateSurfaceRectangle(
   document: DiagramDocument,
   request: UpdateSurfaceRectangleRequest,
 ): UpdateSurfaceRectangleResult {
   const issues = validateDiagram(document);
-  if (issues.length) return { status: 'invalid-document', issues };
+  if (issues.length) {
+    return { status: 'invalid-document', issues };
+  }
+
   const viewIndex = document.views.findIndex(
     (entry) => entry.id === request.viewId,
   );
   const view = document.views[viewIndex];
-  if (!view) return { status: 'missing-view', viewId: request.viewId };
+  if (!view) {
+    return { status: 'missing-view', viewId: request.viewId };
+  }
+
   const surfaceIndex = view.surfaces.findIndex(
     (entry) => entry.id === request.surfaceId,
   );
   const surface = view.surfaces[surfaceIndex];
-  if (!surface)
+  if (!surface) {
     return {
       status: 'missing-surface',
       viewId: request.viewId,
       surfaceId: request.surfaceId,
     };
+  }
+
   const rectangleIssues: DiagramIssue[] = [];
   validateRectangle(
     request,
     `$.views[${viewIndex}].surfaces[${surfaceIndex}].rectangle`,
     rectangleIssues,
   );
-  if (rectangleIssues.length)
+  if (rectangleIssues.length) {
     return { status: 'invalid-rectangle', issues: rectangleIssues };
+  }
+
   const { position, width, depth } = request.rectangle;
   const original = surface.rectangle;
   if (
@@ -492,8 +581,10 @@ export function updateSurfaceRectangle(
     original.position.y === position.y &&
     original.width === width &&
     original.depth === depth
-  )
+  ) {
     return { status: 'unchanged', document };
+  }
+
   return {
     status: 'updated',
     document: {
@@ -525,14 +616,16 @@ export function updateSurfaceRectangle(
   };
 }
 
-/** Request diagnostics use $.groupId then $.name; the document is validated first. */
+// Request diagnostics use $.groupId then $.name; the document is validated first
 export function createFunctionalGroup(
   document: DiagramDocument,
   request: CreateFunctionalGroupRequest,
 ): CreateFunctionalGroupResult {
   const documentIssues = validateDiagram(document);
-  if (documentIssues.length)
+  if (documentIssues.length) {
     return { status: 'invalid-document', issues: documentIssues };
+  }
+
   const issues: DiagramIssue[] = [];
   validateId(
     request.groupId,
@@ -541,33 +634,53 @@ export function createFunctionalGroup(
     new Set(document.groups.map((group) => group.id)),
   );
   validateGroupName(request.name, '$.name', issues);
-  if (issues.length) return { status: 'invalid-request', issues };
+  if (issues.length) {
+    return { status: 'invalid-request', issues };
+  }
+
   return {
     status: 'created',
     document: {
       ...document,
-      groups: [...document.groups, { id: request.groupId, name: request.name }],
+      groups: [
+        ...document.groups,
+        {
+          id: request.groupId,
+          name: request.name,
+        },
+      ],
     },
   };
 }
 
-/** Precedence: document, group lookup, name validation, exact name comparison. */
+// Precedence: document, group lookup, name validation, exact name comparison
 export function renameFunctionalGroup(
   document: DiagramDocument,
   request: RenameFunctionalGroupRequest,
 ): RenameFunctionalGroupResult {
   const documentIssues = validateDiagram(document);
-  if (documentIssues.length)
+  if (documentIssues.length) {
     return { status: 'invalid-document', issues: documentIssues };
+  }
+
   const groupIndex = document.groups.findIndex(
     (group) => group.id === request.groupId,
   );
   const group = document.groups[groupIndex];
-  if (!group) return { status: 'missing-group', groupId: request.groupId };
+  if (!group) {
+    return { status: 'missing-group', groupId: request.groupId };
+  }
+
   const issues: DiagramIssue[] = [];
   validateGroupName(request.name, `$.groups[${groupIndex}].name`, issues);
-  if (issues.length) return { status: 'invalid-name', issues };
-  if (group.name === request.name) return { status: 'unchanged', document };
+  if (issues.length) {
+    return { status: 'invalid-name', issues };
+  }
+
+  if (group.name === request.name) {
+    return { status: 'unchanged', document };
+  }
+
   return {
     status: 'renamed',
     document: {
@@ -584,10 +697,13 @@ function removeGroupAssociations(
   groupId: string,
 ): readonly DiagramView[] {
   let changed = false;
+
   const updated = views.map((view) => {
     if (!view.surfaces.some((surface) => surface.groupId === groupId))
       return view;
+
     changed = true;
+
     return {
       ...view,
       surfaces: view.surfaces.map((surface) =>
@@ -595,19 +711,25 @@ function removeGroupAssociations(
       ),
     };
   });
+
   return changed ? updated : views;
 }
 
-/** Remove the group and clear its visual associations atomically. */
+// Remove the group and clear its visual associations atomically
 export function removeFunctionalGroup(
   document: DiagramDocument,
   request: RemoveFunctionalGroupRequest,
 ): RemoveFunctionalGroupResult {
   const documentIssues = validateDiagram(document);
-  if (documentIssues.length)
+  if (documentIssues.length) {
     return { status: 'invalid-document', issues: documentIssues };
+  }
+
   const group = document.groups.find((entry) => entry.id === request.groupId);
-  if (!group) return { status: 'missing-group', groupId: request.groupId };
+  if (!group) {
+    return { status: 'missing-group', groupId: request.groupId };
+  }
+
   return {
     status: 'removed',
     document: {
@@ -619,43 +741,56 @@ export function removeFunctionalGroup(
   };
 }
 
-/** Request ID errors use $.groupId; association conflicts use the target surface path. */
+// Request ID errors use $.groupId; association conflicts use the target surface path
 export function setSurfaceGroup(
   document: DiagramDocument,
   request: SetSurfaceGroupRequest,
 ): SetSurfaceGroupResult {
   const issues = validateDiagram(document);
-  if (issues.length) return { status: 'invalid-document', issues };
+  if (issues.length) {
+    return { status: 'invalid-document', issues };
+  }
+
   const viewIndex = document.views.findIndex(
     (view) => view.id === request.viewId,
   );
   const view = document.views[viewIndex];
-  if (!view) return { status: 'missing-view', viewId: request.viewId };
+  if (!view) {
+    return { status: 'missing-view', viewId: request.viewId };
+  }
+
   const surfaceIndex = view.surfaces.findIndex(
     (surface) => surface.id === request.surfaceId,
   );
   const surface = view.surfaces[surfaceIndex];
-  if (!surface)
+  if (!surface) {
     return {
       status: 'missing-surface',
       viewId: request.viewId,
       surfaceId: request.surfaceId,
     };
+  }
+
   if (request.groupId !== null) {
     const idIssues: DiagramIssue[] = [];
-    if (!validateId(request.groupId, '$.groupId', idIssues))
+    if (!validateId(request.groupId, '$.groupId', idIssues)) {
       return { status: 'invalid-group-id', issues: idIssues };
-    if (!document.groups.some((group) => group.id === request.groupId))
+    }
+    if (!document.groups.some((group) => group.id === request.groupId)) {
       return { status: 'missing-group', groupId: request.groupId };
+    }
   }
-  if (surface.groupId === request.groupId)
+
+  if (surface.groupId === request.groupId) {
     return { status: 'unchanged', document };
+  }
+
   if (
     request.groupId !== null &&
     view.surfaces.some(
       (entry) => entry !== surface && entry.groupId === request.groupId,
     )
-  )
+  ) {
     return {
       status: 'duplicate-group-association',
       viewId: request.viewId,
@@ -668,6 +803,8 @@ export function setSurfaceGroup(
         },
       ],
     };
+  }
+
   return {
     status: 'updated',
     document: {
@@ -688,27 +825,37 @@ export function setSurfaceGroup(
   };
 }
 
-/** Precedence: document, element lookup, request group identity/existence, unchanged. */
+// Precedence: document, element lookup, request group identity/existence, unchanged
 export function setElementGroup(
   document: DiagramDocument,
   request: SetElementGroupRequest,
 ): SetElementGroupResult {
   const issues = validateDiagram(document);
-  if (issues.length) return { status: 'invalid-document', issues };
+  if (issues.length) {
+    return { status: 'invalid-document', issues };
+  }
+
   const element = document.elements.find(
     (entry) => entry.id === request.elementId,
   );
-  if (!element)
+  if (!element) {
     return { status: 'missing-element', elementId: request.elementId };
+  }
+
   if (request.groupId !== null) {
     const idIssues: DiagramIssue[] = [];
-    if (!validateId(request.groupId, '$.groupId', idIssues))
+    if (!validateId(request.groupId, '$.groupId', idIssues)) {
       return { status: 'invalid-group-id', issues: idIssues };
-    if (!document.groups.some((group) => group.id === request.groupId))
+    }
+    if (!document.groups.some((group) => group.id === request.groupId)) {
       return { status: 'missing-group', groupId: request.groupId };
+    }
   }
-  if (element.groupId === request.groupId)
+
+  if (element.groupId === request.groupId) {
     return { status: 'unchanged', document };
+  }
+
   return {
     status: 'updated',
     document: {

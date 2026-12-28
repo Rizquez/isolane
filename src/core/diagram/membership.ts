@@ -2,19 +2,22 @@ import { getRectangleCorners } from '@/core/geometry/domain';
 import type { Cell, LogicalRectangle } from '@/core/geometry/types';
 import type { DiagramView, ModelElement } from './types';
 
-/** Compare the mathematical integer-plus-half center without rounding an unsafe sum.
- * Different integer parts determine the order. An integer boundary is below the
- * center in the same interval. A noninteger boundary implies that half-integers
- * in this interval are representable, so only that branch forms the midpoint.
- */
+// Compare the mathematical integer-plus-half center without rounding an unsafe sum
+// Different integer parts determine the order
+// An integer boundary is below the center in the same interval
+// A noninteger boundary implies that half-integers in this interval are representable,
+// so only that branch forms the midpoint
 function compareCellCenter(coordinate: number, boundary: number): number {
   const integer = Math.floor(boundary);
   if (coordinate < integer) return -1;
   if (coordinate > integer) return 1;
+
   if (Number.isInteger(boundary)) return 1;
+
   const midpoint = coordinate + 0.5;
   if (midpoint < boundary) return -1;
   if (midpoint > boundary) return 1;
+
   return 0;
 }
 
@@ -28,12 +31,16 @@ function containsCellCenter(rectangle: LogicalRectangle, cell: Cell): boolean {
   );
 }
 
-/** Only linked surfaces participate; their original drawing order is preserved. */
+// Only linked surfaces participate; their original drawing order is preserved
 export function resolveCellGroup(view: DiagramView, cell: Cell): string | null {
   for (let index = view.surfaces.length - 1; index >= 0; index -= 1) {
     const surface = view.surfaces[index];
-    if (surface.groupId !== null && containsCellCenter(surface.rectangle, cell))
+    if (
+      surface.groupId !== null &&
+      containsCellCenter(surface.rectangle, cell)
+    ) {
       return surface.groupId;
+    }
   }
   return null;
 }
@@ -46,10 +53,12 @@ export function resolveMoveGroup(
 ): string | null {
   const destinationGroup = resolveCellGroup(view, destination);
   if (destinationGroup !== null) return destinationGroup;
+
   const ownSurface = view.surfaces.find(
     (surface) =>
       surface.groupId !== null && surface.groupId === element.groupId,
   );
+
   return ownSurface && containsCellCenter(ownSurface.rectangle, origin)
     ? null
     : element.groupId;
