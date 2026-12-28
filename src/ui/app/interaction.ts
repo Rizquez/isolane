@@ -9,8 +9,8 @@ import type {
   SurfaceEditPreview,
   ViewportPreparation,
 } from '@/ui/components/IsometricViewport/types';
-import type { GraphicCatalog } from '@/ui/resources/types';
-import { invalidGraphicFields } from '@/ui/resources/utils';
+import type { GraphicCatalog } from '@/ui/assets/types';
+import { invalidGraphicFields } from '@/ui/helpers/fields';
 import type {
   AppState,
   EditorContext,

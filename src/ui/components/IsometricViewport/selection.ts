@@ -5,7 +5,7 @@ import type {
   ProjectedPoint,
   ScreenPoint,
 } from '@/core/geometry/types';
-import type { IsometricResourceGraphic } from '@/ui/resources/types';
+import type { IsometricResourceGraphic } from '@/ui/assets/types';
 import { HIT_BOUNDARY_TOLERANCE } from './constants';
 import type {
   EditorSelection,

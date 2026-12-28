@@ -13,7 +13,7 @@ import type {
   CreateSurfaceRequest,
   UpdateSurfaceRectangleRequest,
 } from '@/core/diagram/types';
-import type { GraphicCatalog } from '@/ui/resources/types';
+import type { GraphicCatalog } from '@/ui/assets/types';
 import type {
   AppState,
   InsertionContext,

@@ -8,7 +8,7 @@ import type { Cell, ProjectedPoint } from '@/core/geometry/types.ts';
 import type {
   FlatIconGraphic,
   IsometricResourceGraphic,
-} from '@/ui/resources/types';
+} from '@/ui/assets/types.ts';
 import {
   FIXED_SUPPORT_ICON_LOGICAL_MARGIN,
   FIXED_SUPPORT_LOGICAL_SIZE,

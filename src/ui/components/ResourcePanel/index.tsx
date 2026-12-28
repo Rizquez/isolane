@@ -1,8 +1,8 @@
 import { useId } from 'react';
 import type { PointerEvent, MouseEvent } from 'react';
 import type { GraphicResource } from '@/core/diagram/types';
-import type { GraphicCatalog, GraphicCollection } from '@/ui/resources/types';
-import { invalidGraphicFields } from '@/ui/resources/utils';
+import type { GraphicCatalog, GraphicCollection } from '@/ui/assets/types';
+import { invalidGraphicFields } from '@/ui/helpers/fields';
 import './styles.css';
 
 type ResourcePanelProps = Readonly<{

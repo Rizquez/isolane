@@ -1,4 +1,4 @@
-import type { IsometricResourceGraphic, FlatIconGraphic } from './types';
+import type { IsometricResourceGraphic, FlatIconGraphic } from '../assets/types';
 
 export function invalidGraphicFields(
   graphic: IsometricResourceGraphic | FlatIconGraphic,

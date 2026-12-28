@@ -1,5 +1,5 @@
 import type { DiagramDocument } from '@/core/diagram/types';
-import { DOCUMENT_RESOURCES } from '@/ui/resources/catalog';
+import { DOCUMENT_RESOURCES } from '@/ui/assets';
 
 export const INITIAL_ACTIVE_VIEW_ID = 'view-main';
 

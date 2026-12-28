@@ -1,8 +1,8 @@
 import type { GraphicResource } from '@/core/diagram/types';
-import { ISOFLOW_COLLECTION } from './collections/isoflow';
-import { AWS_COLLECTION } from './collections/aws';
-import { AZURE_COLLECTION } from './collections/azure';
-import { GCP_COLLECTION } from './collections/gcp';
+import { ISOFLOW_COLLECTION } from './source/isoflow';
+import { AWS_COLLECTION } from './source/aws';
+import { AZURE_COLLECTION } from './source/azure';
+import { GCP_COLLECTION } from './source/gcp';
 import type { GraphicCatalog, GraphicCollection } from './types';
 
 export const GRAPHIC_COLLECTIONS: readonly GraphicCollection[] = [

@@ -16,8 +16,8 @@ import type {
   FlatIconGraphic,
   GraphicCatalog,
   IsometricResourceGraphic,
-} from '@/ui/resources/types';
-import { invalidGraphicFields } from '@/ui/resources/utils';
+} from '@/ui/assets/types.ts';
+import { invalidGraphicFields } from '@/ui/helpers/fields.ts';
 import {
   comparePlacementDepth,
   preparePlacementGraphic,

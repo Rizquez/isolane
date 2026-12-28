@@ -9,8 +9,8 @@ import type {
 import type {
   IsometricResourceGraphic,
   FlatIconGraphic,
-} from '@/ui/resources/types';
-import { invalidGraphicFields } from '@/ui/resources/utils';
+} from '@/ui/assets/types';
+import { invalidGraphicFields } from '@/ui/helpers/fields';
 import { isInsideViewport } from './navigation';
 import type {
   InsertionDrawing,

@@ -21,7 +21,7 @@ import type {
 import type {
   FlatIconGraphic,
   IsometricResourceGraphic,
-} from '@/ui/resources/types';
+} from '@/ui/assets/types';
 
 type ViewportNavigation = Readonly<{
   containerRef: RefObject<HTMLDivElement | null>;

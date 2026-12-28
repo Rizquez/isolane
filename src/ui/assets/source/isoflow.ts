@@ -346,7 +346,7 @@ const icons = [
 
 export const ISOFLOW_COLLECTION: GraphicCollection = {
   id: 'isoflow',
-  name: 'Isoflow',
+  name: 'Generic',
   resources: icons.map(
     ([
       fileStem,

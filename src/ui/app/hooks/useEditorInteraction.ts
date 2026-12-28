@@ -21,7 +21,7 @@ import type {
   LogicalRectangle,
   ScreenPoint,
 } from '@/core/geometry/types';
-import type { GraphicCatalog } from '@/ui/resources/types';
+import type { GraphicCatalog } from '@/ui/assets/types';
 import { useIsometricViewport } from '@/ui/components/IsometricViewport/hooks/useIsometricViewport';
 import {
   getMoveDestination,

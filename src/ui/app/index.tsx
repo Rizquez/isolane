@@ -19,7 +19,7 @@ import {
 } from './groupUpdates';
 import { isSameSelection } from '@/ui/components/IsometricViewport/selection';
 import { prepareInsertionPreview } from '@/ui/components/IsometricViewport/insertion';
-import { GRAPHIC_CATALOG, GRAPHIC_COLLECTIONS } from '@/ui/resources/catalog';
+import { GRAPHIC_CATALOG, GRAPHIC_COLLECTIONS } from '@/ui/assets';
 import { INITIAL_ACTIVE_VIEW_ID, INITIAL_DOCUMENT } from './initialDocument';
 import { useEditorInteraction } from './hooks/useEditorInteraction';
 import {

@@ -11,7 +11,7 @@ import type {
   SetSurfaceGroupResult,
   SetElementGroupResult,
 } from '@/core/diagram/types';
-import type { GraphicCatalog } from '@/ui/resources/types';
+import type { GraphicCatalog } from '@/ui/assets/types';
 import type { ViewportSize } from '@/core/camera/types';
 import type {
   ClientPosition,
