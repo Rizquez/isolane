@@ -1,4 +1,4 @@
-.PHONY: i run build preview lint format format-check
+.PHONY: i run build preview lint format format-check tests
 
 i:
 	npm install
@@ -20,3 +20,6 @@ format:
 
 format-check:
 	npm run format:check
+
+tests:
+	node --test tests/*.test.mjs

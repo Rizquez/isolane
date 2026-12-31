@@ -1,4 +1,3 @@
-import { PROJECTION_X, PROJECTION_Y } from './constants.ts';
 import type {
   Cell,
   LogicalPoint,
@@ -7,6 +6,7 @@ import type {
   ProjectedPoint,
   ProjectedRectangleCorners,
 } from './types.ts';
+import { PROJECTION_X, PROJECTION_Y } from './constants.ts';
 
 export function logicalToProjected(point: LogicalPoint): ProjectedPoint {
   return {
@@ -43,7 +43,8 @@ export function getRectangleCorners(
     inset >= Math.min(width, depth) / 2
   ) {
     throw new RangeError(
-      'Rectangle position, dimensions and inset must be finite; dimensions must be positive and inset smaller than half the shortest side.',
+      'Rectangle position, dimensions and inset must be finite; ' +
+        'dimensions must be positive and inset smaller than half the shortest side.',
     );
   }
 
@@ -114,7 +115,11 @@ export function getProjectedRectangleCorners(
 export function getCellCorners(cell: Cell, inset = 0): LogicalRectangleCorners {
   return getRectangleCorners(
     {
-      position: { space: 'logical', x: cell.x, y: cell.y },
+      position: {
+        space: 'logical',
+        x: cell.x,
+        y: cell.y,
+      },
       width: 1,
       depth: 1,
     },
