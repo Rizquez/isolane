@@ -1,6 +1,12 @@
 import { getRectangleCorners } from '@/core/geometry/domain';
 import type { Cell, LogicalRectangle } from '@/core/geometry/types';
-import type { DiagramView, ModelElement } from './types';
+import type {
+  DiagramDocument,
+  DiagramIssue,
+  DiagramView,
+  ModelElement,
+} from './types';
+import { validateDiagram, validateGroupAssignment } from './validation';
 
 // Compare the mathematical integer-plus-half center without rounding an unsafe sum
 // Different integer parts determine the order
@@ -83,4 +89,49 @@ export function clearGroupMemberships(
   return elements.map((element) =>
     element.groupId === groupId ? { ...element, groupId: null } : element,
   );
+}
+
+export type SetElementGroupRequest = Readonly<{
+  elementId: string;
+  groupId: string | null;
+}>;
+
+export type SetElementGroupResult =
+  | Readonly<{ status: 'updated' | 'unchanged'; document: DiagramDocument }>
+  | Readonly<{ status: 'invalid-document'; issues: readonly DiagramIssue[] }>
+  | Readonly<{ status: 'missing-element'; elementId: string }>
+  | Readonly<{ status: 'invalid-group-id'; issues: readonly DiagramIssue[] }>
+  | Readonly<{ status: 'missing-group'; groupId: string }>;
+
+// Precedence: document, element lookup, request group identity/existence, unchanged
+export function setElementGroup(
+  document: DiagramDocument,
+  request: SetElementGroupRequest,
+): SetElementGroupResult {
+  const issues = validateDiagram(document);
+  if (issues.length) {
+    return { status: 'invalid-document', issues };
+  }
+
+  const element = document.elements.find(
+    (entry) => entry.id === request.elementId,
+  );
+  if (!element) {
+    return { status: 'missing-element', elementId: request.elementId };
+  }
+
+  const groupIssue = validateGroupAssignment(document, request.groupId);
+  if (groupIssue) return groupIssue;
+
+  if (element.groupId === request.groupId) {
+    return { status: 'unchanged', document };
+  }
+
+  return {
+    status: 'updated',
+    document: {
+      ...document,
+      elements: updateElementGroup(document.elements, element, request.groupId),
+    },
+  };
 }
